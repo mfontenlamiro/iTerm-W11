@@ -70,7 +70,7 @@ function Get-Schemes {
         $schemes += (Get-Content $_.FullName -Raw | ConvertFrom-Json)
     }
     if ($AllSchemes) {
-        Write-Host '    descargando iTerm2-Color-Schemes (puede tardar un poco)...'
+        Write-Host '    downloading iTerm2-Color-Schemes (this may take a while)...'
         $tmp = Join-Path ([IO.Path]::GetTempPath()) ("itw-schemes-" + [guid]::NewGuid())
         New-Item -ItemType Directory -Path $tmp | Out-Null
         try {
@@ -219,14 +219,14 @@ function Merge-Globals($Settings) {
 # ---------------------------------------------------------------- main
 $paths = @(Get-SettingsPaths)
 if ($paths.Count -eq 0) {
-    Write-Host '    [!] No encuentro Windows Terminal. Ábrelo una vez (o instálalo) y vuelve a ejecutar este script.' -ForegroundColor Yellow
+    Write-Host '    [!] Windows Terminal was not found. Open it once (or install it) and run this script again.' -ForegroundColor Yellow
     exit 1
 }
 
 $schemes = Get-Schemes
 if (-not ($schemes | Where-Object { $_.name -eq $ColorScheme }) -and
     @('Campbell', 'Campbell Powershell', 'One Half Dark', 'One Half Light', 'Solarized Dark', 'Solarized Light', 'Tango Dark', 'Tango Light', 'Vintage', 'Dark+') -notcontains $ColorScheme) {
-    Write-Host "    [!] No conozco el esquema '$ColorScheme'; uso 'iTerm2 Default'. (Prueba -AllSchemes para tener los ~450 de iTerm2)" -ForegroundColor Yellow
+    Write-Host "    [!] Unknown color scheme '$ColorScheme'; using 'iTerm2 Default'. (Try -AllSchemes for the ~450 iTerm2 schemes)" -ForegroundColor Yellow
     $ColorScheme = 'iTerm2 Default'
 }
 
@@ -253,4 +253,4 @@ foreach ($path in $paths) {
     $settings | ConvertTo-Json -Depth 64 | Set-Content -Path $path -Encoding utf8NoBOM
     Write-Host "    [ok] $path" -ForegroundColor Green
 }
-Write-Host "    [ok] Perfil por defecto: '$ProfileName' · esquema '$ColorScheme' · $($schemes.Count) esquemas instalados" -ForegroundColor Green
+Write-Host "    [ok] Default profile: '$ProfileName' · color scheme '$ColorScheme' · $($schemes.Count) schemes installed" -ForegroundColor Green

@@ -1,19 +1,20 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-    iTerm-W11 — el combo clásico iTerm2 + Oh My Zsh, para Windows 11.
+    iTerm-W11 — the classic iTerm2 + Oh My Zsh combo, for Windows 11.
 
 .DESCRIPTION
-    1. Instala PowerShell 7, Oh My Posh, fzf y zoxide (winget).
-    2. Instala la fuente MesloLGS NF (la recomendada por Powerlevel10k).
-    3. Instala WSL2 + Ubuntu y, dentro, zsh + Oh My Zsh + Powerlevel10k + plugins
-       + las utilidades estilo iTerm2 (imgcat, it2copy, it2dl, it2ul, ...).
-    4. Instala la APP iTerm-W11: una copia portable e independiente de Windows Terminal,
-       con su propio icono, accesos directos y configuración tipo iTerm2
-       (Hotkey Window, paneles, broadcast input, marcas, temas, atajos...).
-       El Windows Terminal de Windows y tu perfil de PowerShell NO se tocan
-       (igual que en macOS, donde Terminal.app sigue estando e iTerm2 va aparte).
-       Con -UseSystemTerminal, en cambio, se configura el Windows Terminal del sistema.
+    1. Installs PowerShell 7, Oh My Posh, fzf and zoxide (winget).
+    2. Installs the MesloLGS NF font (the one Powerlevel10k recommends).
+    3. Installs WSL2 + Ubuntu and, inside it, zsh + Oh My Zsh + Powerlevel10k + plugins
+       + the iTerm2-style utilities (imgcat, it2copy, it2dl, it2ul, machines, ...).
+    4. Installs the iTerm-W11 APP: a separate, portable copy of Windows Terminal with its own
+       icon, shortcuts and iTerm2-like settings (Hotkey Window, panes, broadcast input, marks,
+       themes, shortcuts, SSH machines...). Windows' own Terminal and your PowerShell profile
+       are NOT touched (like on macOS, where Terminal.app stays and iTerm2 is separate).
+       With -UseSystemTerminal, the system Windows Terminal is configured instead.
+
+    Exit codes: 0 = done · 3010 = Windows must restart, then run setup again · 1 = error.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -31,13 +32,14 @@ param(
     [switch]$SkipWSL,
     [switch]$SkipTerminal,
     [switch]$SkipPowerShellProfile,
-    [switch]$UseSystemTerminal,           # modificar el Windows Terminal del sistema en vez de instalar la app aparte
-    [switch]$NoDesktopShortcut
+    [switch]$UseSystemTerminal,           # configure the system Windows Terminal instead of installing the separate app
+    [switch]$NoDesktopShortcut,
+    [switch]$PauseAtEnd                   # used by iTerm-W11-Setup.exe: wait for Enter before closing the window
 )
 
 $ErrorActionPreference = 'Stop'
 $Root = $PSScriptRoot
-$env:WSL_UTF8 = '1'   # que wsl.exe devuelva UTF-8 en vez de UTF-16
+$env:WSL_UTF8 = '1'   # make wsl.exe print UTF-8 instead of UTF-16
 $ItwHome = Join-Path $HOME '.iterm-w11'
 New-Item -ItemType Directory -Force -Path $ItwHome | Out-Null
 $LogFile = Join-Path $ItwHome 'install.log'
@@ -47,9 +49,21 @@ function Write-Step([string]$m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
 function Write-Ok([string]$m)   { Write-Host "    [ok] $m" -ForegroundColor Green }
 function Write-Note([string]$m) { Write-Host "    [!]  $m" -ForegroundColor Yellow }
 
-# Windows PowerShell 5.1 convierte en ERROR FATAL cualquier texto que un programa externo
-# escriba en stderr cuando $ErrorActionPreference = 'Stop' (aunque se redirija con 2>$null).
-# Por eso todas las llamadas a wsl.exe / winget / pwsh pasan por aquí.
+function Exit-Setup([int]$Code) {
+    Write-Host ''
+    Write-Host "  (Setup log: $LogFile)" -ForegroundColor DarkGray
+    try { Stop-Transcript | Out-Null } catch { }
+    if ($PauseAtEnd) {
+        Write-Host ''
+        if ($Code -eq 0) { Read-Host '  Press Enter to finish' | Out-Null }
+        else { Read-Host '  Press Enter to close this window' | Out-Null }
+    }
+    exit $Code
+}
+
+# Windows PowerShell 5.1 turns ANY text an external program writes to stderr into a FATAL error
+# when $ErrorActionPreference = 'Stop' (even with 2>$null). So every call to wsl.exe / winget /
+# pwsh goes through here.
 function Invoke-Native([scriptblock]$Block) {
     $ErrorActionPreference = 'Continue'
     & $Block
@@ -60,31 +74,33 @@ function Update-SessionPath {
                 [Environment]::GetEnvironmentVariable('Path', 'User')
 }
 
+try {
+
 Write-Host ''
 Write-Host '   iTerm-W11  ·  iTerm2 + Oh My Zsh  ->  Windows 11' -ForegroundColor Magenta
 Write-Host '   ------------------------------------------------' -ForegroundColor Magenta
 
 if ([Environment]::OSVersion.Version.Build -lt 22000) {
-    Write-Note 'Esto está pensado para Windows 11 (build 22000+). Puede funcionar en Windows 10 21H2+, pero no está probado.'
+    Write-Note 'iTerm-W11 is made for Windows 11 (build 22000+). It may work on Windows 10 21H2+, but it is not tested.'
 }
 
 # --------------------------------------------------------------------------------------------
-# 1. Paquetes de Windows
+# 1. Windows packages
 # --------------------------------------------------------------------------------------------
 function Install-WingetPackage([string]$Id, [string]$Label) {
     $null = Invoke-Native { & winget list --id $Id --exact --accept-source-agreements 2>$null }
-    if ($LASTEXITCODE -eq 0) { Write-Ok "$Label ya está instalado"; return }
-    Write-Host "    instalando $Label..."
+    if ($LASTEXITCODE -eq 0) { Write-Ok "$Label is already installed"; return }
+    Write-Host "    installing $Label..."
     Invoke-Native { & winget install --id $Id --exact --silent --source winget `
         --accept-package-agreements --accept-source-agreements | Out-Host }
-    if ($LASTEXITCODE -eq 0) { Write-Ok "$Label instalado" }
-    else { Write-Note "No se pudo instalar $Label (winget código $LASTEXITCODE). Continúo." }
+    if ($LASTEXITCODE -eq 0) { Write-Ok "$Label installed" }
+    else { Write-Note "Could not install $Label (winget code $LASTEXITCODE). Continuing." }
 }
 
 if (-not $SkipPackages) {
-    Write-Step 'Instalando aplicaciones de Windows (winget)'
+    Write-Step 'Installing Windows apps (winget)'
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-        throw 'No encuentro winget. Instala/actualiza "App Installer" desde Microsoft Store y vuelve a ejecutar.'
+        throw 'winget was not found. Install/update "App Installer" from the Microsoft Store and run setup again.'
     }
     if ($UseSystemTerminal) { Install-WingetPackage 'Microsoft.WindowsTerminal' 'Windows Terminal' }
     Install-WingetPackage 'Microsoft.PowerShell'      'PowerShell 7'
@@ -97,10 +113,10 @@ if (-not $SkipPackages) {
 }
 
 # --------------------------------------------------------------------------------------------
-# 2. Fuente MesloLGS NF (Nerd Font parcheada para Powerlevel10k)
+# 2. MesloLGS NF font (Nerd Font patched for Powerlevel10k)
 # --------------------------------------------------------------------------------------------
 if (-not $SkipFonts) {
-    Write-Step 'Instalando la fuente MesloLGS NF'
+    Write-Step 'Installing the MesloLGS NF font'
     $fontDir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'
     $regKey  = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'
     New-Item -ItemType Directory -Force -Path $fontDir | Out-Null
@@ -134,56 +150,56 @@ function Test-WslDistroReady([string]$Name) {
 }
 
 if (-not $SkipWSL) {
-    Write-Step "Preparando WSL2 + $Distro"
+    Write-Step "Setting up WSL2 + $Distro"
     if (-not (Test-WslDistroReady $Distro)) {
         Write-Host ''
-        Write-Host "    Vamos a instalar/abrir $Distro por primera vez:" -ForegroundColor White
-        Write-Host '    1) Si aparece un aviso de administrador (UAC), acéptalo.' -ForegroundColor White
-        Write-Host '    2) Cuando Ubuntu lo pida, crea tu usuario y contraseña de Linux.' -ForegroundColor White
-        Write-Host "    3) Cuando veas el prompt de Linux, escribe 'exit' para continuar." -ForegroundColor White
-        Write-Host '    (Si en cambio pide REINICIAR Windows: reinicia y vuelve a ejecutar este instalador.)' -ForegroundColor White
+        Write-Host "    Installing / opening $Distro for the first time:" -ForegroundColor White
+        Write-Host '    1) If a Windows administrator prompt (UAC) appears, accept it.' -ForegroundColor White
+        Write-Host '    2) When Ubuntu asks, create your Linux user name and password.' -ForegroundColor White
+        Write-Host '       (the password is not shown while you type: that is normal)' -ForegroundColor White
+        Write-Host "    3) When you see the Linux prompt, type 'exit' to continue." -ForegroundColor White
+        Write-Host '    (If Windows asks to RESTART instead, setup will continue after the restart.)' -ForegroundColor White
         Write-Host ''
         if ((Get-WslDistros) -notcontains $Distro) {
-            # Método estándar de Microsoft: instala la distro y lanza su primer arranque aquí mismo.
-            # (No usar --no-launch: en algunas versiones deja la distro sin registrar -> WSL_E_DISTRO_NOT_FOUND)
+            # Microsoft's standard way: installs the distro and runs its first start right here.
+            # (Not --no-launch: some versions leave the distro unregistered -> WSL_E_DISTRO_NOT_FOUND)
             Invoke-Native { & wsl.exe --install -d $Distro }
             if ((Get-WslDistros) -notcontains $Distro -and -not (Test-WslDistroReady $Distro)) {
-                # Si hacía falta ser administrador y wsl.exe no se elevó solo, lo hacemos en otra ventana
-                Write-Host "    Reintentando como administrador (se abrirá otra ventana; crea ahí tu usuario y escribe 'exit')..."
+                # Administrator rights needed and wsl.exe did not elevate by itself: do it in another window
+                Write-Host "    Retrying as administrator (another window opens; create your user there and type 'exit')..."
                 Start-Process wsl.exe -ArgumentList @('--install', '-d', $Distro) -Verb RunAs -Wait
             }
         } else {
             Invoke-Native { & wsl.exe -d $Distro }
         }
         if (-not (Test-WslDistroReady $Distro)) {
-            # Distribuciones antiguas (appx) se registran con su lanzador: ubuntu.exe, ubuntu2404.exe...
+            # Older (appx) distros register through their launcher: ubuntu.exe, ubuntu2404.exe...
             $launcher = ($Distro.ToLower() -replace '[^a-z0-9]', '') + '.exe'
             if (Get-Command $launcher -ErrorAction SilentlyContinue) { Invoke-Native { & $launcher } }
         }
         if (-not (Test-WslDistroReady $Distro)) {
-            Write-Note "Todavía no puedo arrancar $Distro. Casi siempre es porque falta REINICIAR Windows tras instalar WSL."
-            Write-Note 'Reinicia el PC y vuelve a ejecutar el mismo comando de instalación (lo ya hecho se salta).'
-            Write-Note "Si después de reiniciar sigue fallando, ejecuta a mano:  wsl --install -d $Distro"
-            try { Stop-Transcript | Out-Null } catch { }
-            exit 1
+            Write-Note "$Distro cannot start yet. This almost always means Windows must RESTART after installing WSL."
+            Write-Note 'Restart the PC: setup continues by itself after you sign in again.'
+            Write-Note "If it still fails after restarting, run this by hand:  wsl --install -d $Distro"
+            Exit-Setup 3010
         }
     }
-    Write-Ok "$Distro está listo"
+    Write-Ok "$Distro is ready"
 
     if ("$(Invoke-Native { & wsl.exe -d $Distro -e id -u 2>$null })".Trim() -eq '0') {
-        Write-Note "El usuario por defecto de $Distro es root. Funciona, pero lo recomendable es un usuario normal."
+        Write-Note "The default user of $Distro is root. It works, but a normal user is recommended."
     }
 
-    Write-Step 'Instalando zsh + Oh My Zsh + Powerlevel10k dentro de WSL (puede pedir tu contraseña de Linux)'
+    Write-Step 'Installing zsh + Oh My Zsh + Powerlevel10k inside WSL (it may ask for your Linux password)'
     $repoWsl = "$(Invoke-Native { & wsl.exe -d $Distro -e wslpath -a ($Root -replace '\\', '/') })".Trim()
-    # Quitamos posibles CRLF (por si el repo se clonó con core.autocrlf=true)
+    # Strip CRLF line endings, in case the repo was cloned with core.autocrlf=true
     Invoke-Native { & wsl.exe -d $Distro -e bash -c "sed 's/\r$//' '$repoWsl/wsl/setup-zsh.sh' > /tmp/itw-setup.sh && bash /tmp/itw-setup.sh '$repoWsl'" }
-    if ($LASTEXITCODE -ne 0) { throw "La configuración dentro de WSL falló (código $LASTEXITCODE)." }
-    Write-Ok 'zsh configurado'
+    if ($LASTEXITCODE -ne 0) { throw "Setup inside WSL failed (code $LASTEXITCODE)." }
+    Write-Ok 'zsh is set up'
 }
 
 # --------------------------------------------------------------------------------------------
-# 4. La app iTerm-W11 (Windows Terminal portable e independiente, configurado como iTerm2)
+# 4. The iTerm-W11 app (portable, separate Windows Terminal, configured like iTerm2)
 # --------------------------------------------------------------------------------------------
 $pwsh = Get-Command pwsh.exe -ErrorAction SilentlyContinue
 if (-not $pwsh -and (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe")) {
@@ -196,23 +212,23 @@ elseif ($pwsh) { $pwshPath = $pwsh.FullName }
 $AppHome     = Join-Path $env:LOCALAPPDATA 'Programs\iTerm-W11'
 $AppDir      = Join-Path $AppHome 'app'
 $AppExe      = Join-Path $AppDir 'WindowsTerminal.exe'
-$AppSettings = Join-Path $AppDir 'settings\settings.json'   # modo portable: la config vive junto al .exe
+$AppSettings = Join-Path $AppDir 'settings\settings.json'   # portable mode: settings live next to the .exe
 $PsProfileScript = Join-Path $ItwHome 'powershell-profile.ps1'
 
 function Install-ItwApp {
-    Write-Step 'Instalando la app iTerm-W11 (independiente del Windows Terminal de Windows)'
+    Write-Step 'Installing the iTerm-W11 app (separate from Windows'' own Terminal)'
     $arch = 'x64'
     if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { $arch = 'arm64' }
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-    # Última versión publicada de Windows Terminal (zip portable oficial de Microsoft)
+    # Latest published Windows Terminal (Microsoft's official portable zip)
     $version = $null; $url = $null
     try {
         $rel = Invoke-RestMethod -UseBasicParsing -Uri 'https://api.github.com/repos/microsoft/terminal/releases/latest' -Headers @{ 'User-Agent' = 'iTerm-W11' }
         $asset = $rel.assets | Where-Object { $_.name -match "^Microsoft\.WindowsTerminal_[\d\.]+_$arch\.zip$" } | Select-Object -First 1
         if ($asset) { $url = $asset.browser_download_url; $version = $rel.tag_name }
     } catch {
-        Write-Note "No pude consultar la última versión ($($_.Exception.Message)). Uso una versión conocida."
+        Write-Note "Could not check the latest version ($($_.Exception.Message)). Using a known version."
     }
     if (-not $url) {
         $version = 'v1.22.11141.0'
@@ -221,16 +237,16 @@ function Install-ItwApp {
 
     $verFile = Join-Path $AppHome 'version.txt'
     if ((Test-Path $AppExe) -and (Test-Path $verFile) -and ((Get-Content $verFile -Raw).Trim() -eq $version)) {
-        Write-Ok "ya está instalada ($version)"
+        Write-Ok "already installed ($version)"
         return
     }
     $running = @(Get-Process WindowsTerminal -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($AppDir, [StringComparison]::OrdinalIgnoreCase) })
     if ($running.Count -gt 0 -and (Test-Path $AppExe)) {
-        Write-Note "Hay una versión nueva ($version), pero la app iTerm-W11 está abierta. Ciérrala y vuelve a ejecutar el instalador para actualizarla."
+        Write-Note "A new version is available ($version), but the iTerm-W11 app is open. Close it and run setup again to update it."
         return
     }
 
-    Write-Host "    descargando Windows Terminal $version ($arch)..."
+    Write-Host "    downloading Windows Terminal $version ($arch)..."
     $tmp = Join-Path $env:TEMP ('itw-app-' + [guid]::NewGuid())
     New-Item -ItemType Directory -Path $tmp | Out-Null
     try {
@@ -238,22 +254,22 @@ function Install-ItwApp {
         Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip
         Expand-Archive -Path $zip -DestinationPath $tmp
         $exe = Get-ChildItem $tmp -Recurse -Filter 'WindowsTerminal.exe' | Select-Object -First 1
-        if (-not $exe) { throw 'El zip descargado no contiene WindowsTerminal.exe' }
+        if (-not $exe) { throw 'The downloaded zip does not contain WindowsTerminal.exe' }
 
         New-Item -ItemType Directory -Force -Path $AppHome | Out-Null
-        # Conservar tu configuración al actualizar
+        # Keep your settings when updating
         $settingsDir = Join-Path $AppDir 'settings'
         $savedSettings = Join-Path $tmp 'settings-saved'
         if (Test-Path $settingsDir) { Move-Item $settingsDir $savedSettings }
         if (Test-Path $AppDir) { Remove-Item $AppDir -Recurse -Force }
         Move-Item $exe.Directory.FullName $AppDir
         if (Test-Path $savedSettings) { Move-Item $savedSettings $settingsDir }
-        New-Item -ItemType File -Force -Path (Join-Path $AppDir '.portable') | Out-Null   # modo portable
+        New-Item -ItemType File -Force -Path (Join-Path $AppDir '.portable') | Out-Null   # portable mode
         Set-Content -Path $verFile -Value $version
     } finally {
         Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
     }
-    Write-Ok "Windows Terminal $version en $AppDir"
+    Write-Ok "Windows Terminal $version in $AppDir"
 }
 
 function New-ItwShortcut([string]$Path) {
@@ -262,13 +278,13 @@ function New-ItwShortcut([string]$Path) {
     $lnk.TargetPath = $AppExe
     $lnk.WorkingDirectory = $HOME
     $lnk.IconLocation = (Join-Path $AppHome 'iterm-w11.ico') + ',0'
-    $lnk.Description = 'iTerm-W11 - iTerm2 + Oh My Zsh para Windows 11'
+    $lnk.Description = 'iTerm-W11 - iTerm2 + Oh My Zsh for Windows 11'
     $lnk.Save()
 }
 
 if (-not $SkipTerminal) {
     if (-not $pwshPath) {
-        Write-Note 'Hace falta PowerShell 7 (pwsh) para escribir la configuración. Instálalo y vuelve a ejecutar.'
+        Write-Note 'PowerShell 7 (pwsh) is needed to write the settings. Install it and run setup again.'
     } else {
         if (-not $SkipPowerShellProfile) {
             Copy-Item (Join-Path $Root 'windows\powershell-profile.ps1') $PsProfileScript -Force
@@ -278,58 +294,62 @@ if (-not $SkipTerminal) {
         if ($AllSchemes) { $cfgArgs += '-AllSchemes' }
 
         if ($UseSystemTerminal) {
-            Write-Step 'Configurando el Windows Terminal del sistema como iTerm2'
+            Write-Step 'Configuring the system Windows Terminal like iTerm2'
             Invoke-Native { & $pwshPath @cfgArgs }
         } else {
             Install-ItwApp
             Copy-Item (Join-Path $Root 'assets\iterm-w11.ico') (Join-Path $AppHome 'iterm-w11.ico') -Force
-            Write-Step 'Configurando la app iTerm-W11'
-            # Hotkey: Alt+º (la tecla a la izquierda del 1), para no chocar con Win+º del Terminal de Windows
+            Write-Step 'Configuring the iTerm-W11 app'
+            # Hotkey: Alt+` (the key left of 1), so it does not clash with Win+` of Windows' Terminal
             $cfgArgs += @('-SettingsPath', $AppSettings, '-Standalone', '-HotkeyKeys', 'alt+sc(41)')
             if (-not $SkipPowerShellProfile) { $cfgArgs += @('-PowerShellProfileScript', $PsProfileScript) }
             Invoke-Native { & $pwshPath @cfgArgs }
 
             $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\iTerm-W11.lnk'
             New-ItwShortcut $startMenu
-            Write-Ok 'Acceso directo en el menú Inicio: iTerm-W11'
+            Write-Ok 'Start menu shortcut: iTerm-W11'
             $desktop = [Environment]::GetFolderPath('Desktop')
             if (-not $NoDesktopShortcut -and $desktop) {
                 New-ItwShortcut (Join-Path $desktop 'iTerm-W11.lnk')
-                Write-Ok 'Acceso directo en el escritorio: iTerm-W11'
+                Write-Ok 'Desktop shortcut: iTerm-W11'
             }
         }
-        if ($LASTEXITCODE -ne 0) { Write-Note 'La configuración del terminal no terminó bien (revisa el mensaje de arriba).' }
+        if ($LASTEXITCODE -ne 0) { Write-Note 'The terminal settings did not finish correctly (see the message above).' }
     }
 }
 
-# Menú "SSH Machines" de la app (lo genera el comando `machines` dentro de WSL)
+# "SSH Machines" menu of the app (generated by the `machines` command inside WSL)
 if (-not $SkipWSL -and -not $SkipTerminal) {
     Invoke-Native { & wsl.exe -d $Distro -e bash -lc '~/.iterm-w11/bin/machines sync' 2>$null | Out-Null }
-    if ($LASTEXITCODE -eq 0) { Write-Ok 'Menú "SSH Machines" listo (Ctrl+Shift+O = Quick connect)' }
+    if ($LASTEXITCODE -eq 0) { Write-Ok '"SSH Machines" menu ready (Ctrl+Shift+O = Quick connect)' }
 }
 
-# Sólo en modo -UseSystemTerminal: añadir el estilo al perfil de PowerShell 7 del usuario.
-# (En la app independiente el perfil "PowerShell (Oh My Posh)" lo carga por su cuenta.)
+# Only with -UseSystemTerminal: add the style to the user's PowerShell 7 profile.
+# (In the separate app, the "PowerShell (Oh My Posh)" profile loads it by itself.)
 if ($UseSystemTerminal -and -not $SkipPowerShellProfile -and $pwshPath) {
-    Write-Step 'Configurando tu perfil de PowerShell 7 (Oh My Posh + PSReadLine)'
+    Write-Step 'Configuring your PowerShell 7 profile (Oh My Posh + PSReadLine)'
     $profilePath = "$(Invoke-Native { & $pwshPath -NoProfile -Command '$PROFILE.CurrentUserCurrentHost' })".Trim()
     New-Item -ItemType Directory -Force -Path (Split-Path $profilePath) | Out-Null
     $line = '. "$HOME\.iterm-w11\powershell-profile.ps1"  # iTerm-W11'
     if (-not (Test-Path $profilePath) -or -not (Select-String -Path $profilePath -SimpleMatch 'iTerm-W11' -Quiet)) {
         Add-Content -Path $profilePath -Value "`n$line" -Encoding UTF8
     }
-    Write-Ok "Perfil: $profilePath"
+    Write-Ok "Profile: $profilePath"
 }
 
 Write-Host ''
 if ($UseSystemTerminal) {
-    Write-Host '  Listo! Abre Windows Terminal (o pulsa Win+º para la Hotkey Window).' -ForegroundColor Green
+    Write-Host '  Done! Open Windows Terminal (or press Win+` for the Hotkey Window).' -ForegroundColor Green
 } else {
-    Write-Host '  Listo! Abre "iTerm-W11" desde el menú Inicio o el escritorio.' -ForegroundColor Green
-    Write-Host '  Con la app abierta, Alt+º (tecla a la izquierda del 1) despliega la Hotkey Window.' -ForegroundColor Green
+    Write-Host '  Done! Open "iTerm-W11" from the Start menu or the desktop.' -ForegroundColor Green
+    Write-Host '  While the app is open, Alt+` (the key left of 1) drops down the Hotkey Window.' -ForegroundColor Green
 }
-Write-Host '  La primera vez, Powerlevel10k lanzará su asistente de configuración (p10k configure).' -ForegroundColor Green
-Write-Host '  Dentro de zsh, escribe "itw help" para ver las utilidades estilo iTerm2.' -ForegroundColor Green
-Write-Host ''
-Write-Host "  (Registro de la instalación: $LogFile)" -ForegroundColor DarkGray
-try { Stop-Transcript | Out-Null } catch { }
+Write-Host '  Inside zsh, type "itw help" to see the iTerm2-style utilities.' -ForegroundColor Green
+Exit-Setup 0
+
+} catch {
+    Write-Host ''
+    Write-Host "  [x] Setup stopped: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host '      Fix the problem above and run setup again (what is already done is skipped).' -ForegroundColor Red
+    Exit-Setup 1
+}

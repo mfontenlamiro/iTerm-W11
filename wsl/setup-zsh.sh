@@ -21,30 +21,30 @@ if [[ $EUID -ne 0 ]]; then SUDO="sudo"; $SUDO -v; fi
 HAD_ZSHRC=0; [[ -f "$HOME/.zshrc" ]] && HAD_ZSHRC=1
 
 # ------------------------------------------------------------------ paquetes
-log "Instalando paquetes de Linux"
+log "Installing Linux packages"
 if ! command -v apt-get >/dev/null; then
-  note "Esta distro no usa apt. Instala a mano: zsh git curl fzf zoxide bat eza chafa tmux; y vuelve a ejecutar."
+  note "This distro does not use apt. Install by hand: zsh git curl python3 dialog sshpass fzf zoxide bat eza chafa tmux; then run setup again."
   command -v zsh >/dev/null && command -v git >/dev/null && command -v curl >/dev/null || exit 1
 else
   apt_install() { $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@"; }
-  $SUDO apt-get update -qq || note "apt-get update dio errores; continúo con lo que haya"
+  $SUDO apt-get update -qq || note "apt-get update reported errors; continuing with what is available"
   apt_install zsh git curl ca-certificates unzip python3 openssh-client dialog sshpass >/dev/null
   ok "zsh git curl python3 ssh dialog sshpass"
   # Opcionales: si alguno no existe en tu versión de Ubuntu, se salta.
   for p in fzf zoxide bat eza chafa libsixel-bin tmux wslu command-not-found; do
-    if apt_install "$p" >/dev/null 2>&1; then ok "$p"; else note "$p no disponible (opcional)"; fi
+    if apt_install "$p" >/dev/null 2>&1; then ok "$p"; else note "$p not available (optional)"; fi
   done
 fi
 
 # ------------------------------------------------------------------ Oh My Zsh
 log "Oh My Zsh"
 if [[ -d "$OMZ/.git" ]]; then
-  git -C "$OMZ" pull --ff-only -q || note "no se pudo actualizar Oh My Zsh"
-  ok "actualizado"
+  git -C "$OMZ" pull --ff-only -q || note "could not update Oh My Zsh"
+  ok "updated"
 else
   RUNZSH=no CHSH=no KEEP_ZSHRC=yes \
     sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
-  ok "instalado"
+  ok "installed"
 fi
 
 clone_or_update() {
@@ -54,7 +54,7 @@ clone_or_update() {
   ok "$(basename "$dest")"
 }
 
-log "Tema y plugins"
+log "Theme and plugins"
 clone_or_update https://github.com/romkatv/powerlevel10k.git              "$CUSTOM/themes/powerlevel10k"
 clone_or_update https://github.com/zsh-users/zsh-autosuggestions.git      "$CUSTOM/plugins/zsh-autosuggestions"
 clone_or_update https://github.com/zsh-users/zsh-syntax-highlighting.git  "$CUSTOM/plugins/zsh-syntax-highlighting"
@@ -69,11 +69,11 @@ if command -v fzf >/dev/null && ! fzf --zsh >/dev/null 2>&1 && [[ ! -f /usr/shar
     curl -fsL "https://raw.githubusercontent.com/junegunn/fzf/$v/shell/$f" -o "$ITW/fzf/$f" \
       || curl -fsL "https://raw.githubusercontent.com/junegunn/fzf/v$v/shell/$f" -o "$ITW/fzf/$f" || true
   done
-  ok "atajos de fzf $v"
+  ok "fzf key bindings $v"
 fi
 
 # ------------------------------------------------------------------ archivos de iTerm-W11
-log "Utilidades estilo iTerm2 y configuración"
+log "iTerm2-style utilities and settings"
 mkdir -p "$ITW/bin" "$ITW/lib" "$ITW/zsh"
 copy_lf() { sed 's/\r$//' "$1" > "$2"; }   # por si el repo llegó con CRLF
 for f in "$REPO"/wsl/bin/*;  do [[ -f $f ]] || continue; copy_lf "$f" "$ITW/bin/$(basename "$f")"; chmod +x "$ITW/bin/$(basename "$f")"; done
@@ -84,13 +84,13 @@ ok "$(ls "$ITW/bin" | tr '\n' ' ')"
 if (( HAD_ZSHRC )) && ! grep -q 'iTerm-W11' "$HOME/.zshrc"; then
   backup="$HOME/.zshrc.pre-iterm-w11-$(date +%Y%m%d-%H%M%S)"
   cp "$HOME/.zshrc" "$backup"
-  note "tu .zshrc anterior está en $backup (puedes pasar tus cosas a ~/.zshrc.local)"
+  note "your previous .zshrc is at $backup (move your own settings to ~/.zshrc.local)"
 fi
 copy_lf "$REPO/wsl/zshrc" "$HOME/.zshrc"
 # Estilo de prompt por defecto: Rainbow (sólo si todavía no tienes uno; cámbialo con `itw prompt` o `p10k configure`)
 if [[ ! -f "$HOME/.p10k.zsh" && -f "$CUSTOM/themes/powerlevel10k/config/p10k-rainbow.zsh" ]]; then
   cp "$CUSTOM/themes/powerlevel10k/config/p10k-rainbow.zsh" "$HOME/.p10k.zsh"
-  ok "Powerlevel10k: estilo Rainbow"
+  ok "Powerlevel10k: Rainbow style"
 fi
 ok "~/.zshrc"
 
@@ -98,7 +98,7 @@ ok "~/.zshrc"
 ZSH_BIN="$(command -v zsh)"
 if [[ "$(getent passwd "$USER" | cut -d: -f7)" != "$ZSH_BIN" ]]; then
   $SUDO chsh -s "$ZSH_BIN" "$USER"
-  ok "zsh es ahora tu shell por defecto"
+  ok "zsh is now your default shell"
 fi
 
-log "WSL listo. Abre una pestaña nueva (estilo del prompt: itw prompt rainbow|classic|lean|pure)."
+log "WSL is ready (prompt style: itw prompt rainbow|classic|lean|pure)."

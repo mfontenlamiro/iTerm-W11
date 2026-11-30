@@ -1,30 +1,35 @@
 ﻿<#
 .SYNOPSIS
-    Desinstala iTerm-W11 (no desinstala PowerShell 7 ni WSL/Ubuntu).
-    - Borra la app iTerm-W11 y sus accesos directos.
-    - Si usaste -UseSystemTerminal: restaura el settings.json original de Windows Terminal.
-    - Quita la línea de iTerm-W11 del perfil de PowerShell.
-    - En WSL: restaura tu .zshrc anterior (si existía) y borra ~/.iterm-w11.
+    Uninstalls iTerm-W11 (does not uninstall PowerShell 7 or WSL/Ubuntu).
+    - Deletes the iTerm-W11 app and its shortcuts.
+    - If you used -UseSystemTerminal: restores the original Windows Terminal settings.json.
+    - Removes the iTerm-W11 line from your PowerShell profile (if it was added).
+    - Inside WSL (unless -KeepWSL): restores your previous .zshrc (if any) and deletes
+      ~/.iterm-w11 (utilities and saved SSH machines).
+    Exit codes: 0 = done · 2 = the app is open (close it and try again).
 #>
 param([string]$Distro = 'Ubuntu', [switch]$KeepWSL)
 $ErrorActionPreference = 'Stop'
 $env:WSL_UTF8 = '1'
 
-# La app independiente
+# The separate app
 $appHome = Join-Path $env:LOCALAPPDATA 'Programs\iTerm-W11'
 if (Get-Process WindowsTerminal -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($appHome, [StringComparison]::OrdinalIgnoreCase) }) {
-    throw 'Cierra la app iTerm-W11 antes de desinstalar.'
+    Write-Host '[x] Close the iTerm-W11 app before uninstalling.' -ForegroundColor Red
+    exit 2
 }
 $links = @(Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\iTerm-W11.lnk')
 $desktop = [Environment]::GetFolderPath('Desktop')
 if ($desktop) { $links += Join-Path $desktop 'iTerm-W11.lnk' }
 foreach ($lnk in $links) {
-    if (Test-Path $lnk) { Remove-Item $lnk -Force; Write-Host "[ok] borrado $lnk" }
+    if (Test-Path $lnk) { Remove-Item $lnk -Force; Write-Host "[ok] deleted $lnk" }
 }
-if (Test-Path $appHome) { Remove-Item $appHome -Recurse -Force; Write-Host "[ok] borrada la app ($appHome)" }
+$appDir = Join-Path $appHome 'app'
+if (Test-Path $appDir) { Remove-Item $appDir -Recurse -Force; Write-Host "[ok] deleted the app ($appDir)" }
+foreach ($f in 'version.txt', 'iterm-w11.ico') { Remove-Item (Join-Path $appHome $f) -Force -ErrorAction SilentlyContinue }
+if ((Test-Path $appHome) -and -not (Get-ChildItem $appHome -Force)) { Remove-Item $appHome -Force }
 
-# Sólo si se usó -UseSystemTerminal (si no, aquí no hay copias y no se toca nada)
-
+# Only if -UseSystemTerminal was used (otherwise there are no backups and nothing is touched)
 Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Packages') -Directory -Filter 'Microsoft.WindowsTerminal*_8wekyb3d8bbwe' -ErrorAction SilentlyContinue |
     ForEach-Object { Join-Path $_.FullName 'LocalState' } |
     ForEach-Object {
@@ -35,7 +40,7 @@ Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Packages') -Directory -Filter 'Micro
         if ($orig) {
             Copy-Item $orig (Join-Path $_ 'settings.json') -Force
             Remove-Item (Join-Path $_ 'settings.json.itw-original') -ErrorAction SilentlyContinue
-            Write-Host "[ok] Windows Terminal restaurado ($(Split-Path $orig -Leaf))"
+            Write-Host "[ok] Windows Terminal restored ($(Split-Path $orig -Leaf))"
         }
     }
 
@@ -43,13 +48,14 @@ $docs = [Environment]::GetFolderPath('MyDocuments')
 foreach ($p in @($(if ($docs) { Join-Path $docs 'PowerShell\Microsoft.PowerShell_profile.ps1' }))) {
     if ((Test-Path $p) -and (Select-String -Path $p -SimpleMatch 'iTerm-W11' -Quiet)) {
         (Get-Content $p) | Where-Object { $_ -notmatch 'iTerm-W11' } | Set-Content $p
-        Write-Host "[ok] limpiado $p"
+        Write-Host "[ok] cleaned $p"
     }
 }
 Remove-Item "$HOME\.iterm-w11" -Recurse -Force -ErrorAction SilentlyContinue
 
 if (-not $KeepWSL) {
-    $ErrorActionPreference = 'Continue'   # PS 5.1: el stderr de wsl.exe no debe ser fatal
-    & wsl.exe -d $Distro -e bash -c 'b=$(ls -1 ~/.zshrc.pre-iterm-w11-* 2>/dev/null | head -n1); if [ -n "$b" ]; then cp "$b" ~/.zshrc; echo "[ok] .zshrc restaurado"; fi; rm -rf ~/.iterm-w11'
+    $ErrorActionPreference = 'Continue'   # PS 5.1: stderr from wsl.exe must not be fatal
+    & wsl.exe -d $Distro -e bash -c 'b=$(ls -1 ~/.zshrc.pre-iterm-w11-* 2>/dev/null | head -n1); if [ -n "$b" ]; then cp "$b" ~/.zshrc; echo "[ok] .zshrc restored"; fi; rm -rf ~/.iterm-w11; echo "[ok] ~/.iterm-w11 deleted inside WSL"'
 }
-Write-Host 'Hecho. (Oh My Zsh sigue instalado: para quitarlo, ejecuta "uninstall_oh_my_zsh" dentro de zsh.)'
+Write-Host 'Done. (Oh My Zsh stays installed inside WSL: to remove it, run "uninstall_oh_my_zsh" in zsh.)'
+exit 0
