@@ -128,31 +128,35 @@ function Test-WslDistroReady([string]$Name) {
 
 if (-not $SkipWSL) {
     Write-Step "Preparando WSL2 + $Distro"
-    $justInstalled = $false
-    if ((Get-WslDistros) -notcontains $Distro) {
-        Write-Host "    Instalando WSL y $Distro (aparecerá una ventana de administrador)..."
-        $p = Start-Process wsl.exe -ArgumentList @('--install', '-d', $Distro, '--no-launch') -Verb RunAs -Wait -PassThru
-        if ($p.ExitCode -ne 0) {
-            Write-Note "wsl --install devolvió $($p.ExitCode). Si Windows pide reiniciar: reinicia y vuelve a ejecutar install.ps1."
+    if (-not (Test-WslDistroReady $Distro)) {
+        Write-Host ''
+        Write-Host "    Vamos a instalar/abrir $Distro por primera vez:" -ForegroundColor White
+        Write-Host '    1) Si aparece un aviso de administrador (UAC), acéptalo.' -ForegroundColor White
+        Write-Host '    2) Cuando Ubuntu lo pida, crea tu usuario y contraseña de Linux.' -ForegroundColor White
+        Write-Host "    3) Cuando veas el prompt de Linux, escribe 'exit' para continuar." -ForegroundColor White
+        Write-Host '    (Si en cambio pide REINICIAR Windows: reinicia y vuelve a ejecutar este instalador.)' -ForegroundColor White
+        Write-Host ''
+        if ((Get-WslDistros) -notcontains $Distro) {
+            # Método estándar de Microsoft: instala la distro y lanza su primer arranque aquí mismo.
+            # (No usar --no-launch: en algunas versiones deja la distro sin registrar -> WSL_E_DISTRO_NOT_FOUND)
+            Invoke-Native { & wsl.exe --install -d $Distro }
+            if ((Get-WslDistros) -notcontains $Distro -and -not (Test-WslDistroReady $Distro)) {
+                # Si hacía falta ser administrador y wsl.exe no se elevó solo, lo hacemos en otra ventana
+                Write-Host "    Reintentando como administrador (se abrirá otra ventana; crea ahí tu usuario y escribe 'exit')..."
+                Start-Process wsl.exe -ArgumentList @('--install', '-d', $Distro) -Verb RunAs -Wait
+            }
+        } else {
+            Invoke-Native { & wsl.exe -d $Distro }
         }
-        $justInstalled = $true
-    }
-
-    if ($justInstalled -or -not (Test-WslDistroReady $Distro)) {
-        Write-Host ''
-        Write-Host "    Ahora se abrirá $Distro por primera vez." -ForegroundColor White
-        Write-Host '    1) Crea tu usuario y contraseña de Linux.' -ForegroundColor White
-        Write-Host "    2) Cuando veas el prompt, escribe 'exit' para continuar la instalación." -ForegroundColor White
-        Write-Host ''
-        Invoke-Native { & wsl.exe -d $Distro }
         if (-not (Test-WslDistroReady $Distro)) {
             # Distribuciones antiguas (appx) se registran con su lanzador: ubuntu.exe, ubuntu2404.exe...
             $launcher = ($Distro.ToLower() -replace '[^a-z0-9]', '') + '.exe'
             if (Get-Command $launcher -ErrorAction SilentlyContinue) { Invoke-Native { & $launcher } }
         }
         if (-not (Test-WslDistroReady $Distro)) {
-            Write-Note "No consigo arrancar $Distro. Lo más habitual es que falte REINICIAR Windows tras instalar WSL."
-            Write-Note 'Reinicia y vuelve a ejecutar install.ps1 (lo ya hecho se salta).'
+            Write-Note "Todavía no puedo arrancar $Distro. Casi siempre es porque falta REINICIAR Windows tras instalar WSL."
+            Write-Note 'Reinicia el PC y vuelve a ejecutar el mismo comando de instalación (lo ya hecho se salta).'
+            Write-Note "Si después de reiniciar sigue fallando, ejecuta a mano:  wsl --install -d $Distro"
             exit 1
         }
     }
