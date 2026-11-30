@@ -65,23 +65,24 @@ _itw_timer_precmd() {
   local first=${${(z)_itw_cmd_line}[1]}
   (( ${ITW_NOTIFY_IGNORE[(Ie)$first]} )) && return
   printf '\a'
-  local title="✔ Terminado"
-  (( st != 0 )) && title="✘ Falló (código $st)"
+  local title="✔ Done"
+  (( st != 0 )) && title="✘ Failed (exit code $st)"
   (( $+commands[it2notify] )) && it2notify "$title" "$_itw_cmd_line  (${elapsed}s)" >/dev/null 2>&1 &!
 }
 add-zsh-hook preexec _itw_timer_preexec
 add-zsh-hook precmd  _itw_timer_precmd
 
-# ------------------------------------------------------------------ maquinas (agenda SSH): autocompletado
-_itw_maquinas() {
+# ------------------------------------------------------------------ machines (SSH bookmarks): completion
+_itw_machines() {
   local -a cmds names
-  cmds=('rapida:formulario IP/usuario/contraseña' 'nueva:guardar una máquina' 'lista:ver todas' 'editar:cambiar sus datos' 'borrar:eliminarla'
-        'clave:entrar sin contraseña' 'conectar:conectar' 'sync:regenerar el menú' 'ayuda:ayuda')
-  names=(${(f)"$(maquinas _nombres 2>/dev/null)"})
-  if (( CURRENT == 2 )); then _describe 'comando' cmds; _describe 'máquina' names
-  else _describe 'máquina' names; fi
+  cmds=('quick:IP / user / password form' 'manage:add, edit, delete, connect' 'add:save a machine'
+        'list:show all' 'edit:change its details' 'rm:delete it' 'key:log in without a password'
+        'connect:connect' 'sync:rebuild the app menu' 'help:help')
+  names=(${(f)"$(machines _names 2>/dev/null)"})
+  if (( CURRENT == 2 )); then _describe 'command' cmds; _describe 'machine' names
+  else _describe 'machine' names; fi
 }
-(( $+functions[compdef] )) && compdef _itw_maquinas maquinas
+(( $+functions[compdef] )) && compdef _itw_machines machines maquinas
 
 # ------------------------------------------------------------------ hábitos de macOS
 alias pbcopy='it2copy'

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# imgls — lista imágenes con miniatura (como el imgls de iTerm2).
+# imgls — list images with thumbnails (like iTerm2's imgls).
 shopt -s nullglob nocaseglob
 dir=${1:-.}
 files=("$dir"/*.{png,jpg,jpeg,gif,webp,bmp,svg,ico,tif,tiff})
-[[ ${#files[@]} -eq 0 ]] && { echo "imgls: no hay imágenes en $dir"; exit 0; }
+[[ ${#files[@]} -eq 0 ]] && { echo "imgls: no images in $dir"; exit 0; }
 for f in "${files[@]}"; do
   imgcat -W 16 -H 8 "$f" 2>/dev/null
   printf '  %s  (%s)\n' "${f##*/}" "$(du -h "$f" | cut -f1)"

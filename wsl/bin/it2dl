@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# it2dl — "descarga" archivos de WSL/SSH a la carpeta Descargas de Windows (como it2dl de iTerm2).
-#   it2dl informe.pdf fotos/      (-o: abre el Explorador con el archivo seleccionado)
+# it2dl — "download" files from WSL/SSH to your Windows Downloads folder (like iTerm2's it2dl).
+#   it2dl report.pdf photos/      (-o: open Explorer with the file selected)
 source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
 openit=0; [[ ${1:-} == -o ]] && { openit=1; shift; }
-[[ $# -eq 0 ]] && { echo "Uso: it2dl [-o] archivo..."; exit 1; }
+[[ $# -eq 0 ]] && { echo "Usage: it2dl [-o] file..."; exit 1; }
 dest=${ITW_DOWNLOADS:-$(itw_win_env USERPROFILE)/Downloads}
-[[ -d $dest ]] || itw_die "no encuentro la carpeta de descargas ($dest). Define ITW_DOWNLOADS."
+[[ -d $dest ]] || itw_die "Downloads folder not found ($dest). Set ITW_DOWNLOADS."
 for f in "$@"; do
   cp -r -- "$f" "$dest/" && echo "↓ $(basename "$f")  →  $(wslpath -w "$dest/$(basename "$f")")"
 done

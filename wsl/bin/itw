@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# itw — ayuda, actualización y diagnóstico de iTerm-W11
+# itw — iTerm-W11 help, updates and diagnostics
 case ${1:-help} in
   update)
-    # 1) Archivos de iTerm-W11 (utilidades, integración con zsh y ~/.zshrc) desde GitHub
+    # 1) iTerm-W11 files (utilities, zsh integration and ~/.zshrc) from GitHub
     itw=$HOME/.iterm-w11; tmp=$(mktemp -d)
     echo "↻ iTerm-W11"
     if curl -fsSL "https://github.com/mfontenlamiro/iTerm-W11/archive/${ITW_BRANCH:-HEAD}.tar.gz" | tar xz -C "$tmp" --strip-components=1; then
@@ -12,56 +12,61 @@ case ${1:-help} in
       done
       chmod +x "$itw"/bin/*
       sed 's/\r$//' "$tmp/wsl/zshrc" > "$HOME/.zshrc"
-      "$itw/bin/maquinas" sync >/dev/null 2>&1 || true
+      # packages that newer versions need
+      missing=(); for p in dialog sshpass; do command -v "$p" >/dev/null || missing+=("$p"); done
+      (( ${#missing[@]} )) && sudo apt-get install -y -qq "${missing[@]}" >/dev/null
+      "$itw/bin/machines" sync >/dev/null 2>&1 || true
     else
-      echo "  no se pudo descargar iTerm-W11 (¿sin conexión?)"
+      echo "  could not download iTerm-W11 (offline?)"
     fi
     rm -rf "$tmp"
-    # 2) Oh My Zsh, Powerlevel10k y plugins
+    # 2) Oh My Zsh, Powerlevel10k and plugins
     omz=$HOME/.oh-my-zsh; c=${ZSH_CUSTOM:-$omz/custom}
     for d in "$omz" "$c"/themes/powerlevel10k "$c"/plugins/zsh-*; do
       [[ -d $d/.git ]] && { printf '↻ %s\n' "${d##*/}"; git -C "$d" pull --ff-only -q; }
     done
     command -v apt-get >/dev/null && sudo apt-get update -qq && sudo apt-get upgrade -y -qq
-    echo "Listo. Abre una pestaña nueva (o 'exec zsh')."
+    echo "Done. Open a new tab (or run 'exec zsh')."
     ;;
   doctor)
     chk() { if eval "$2" >/dev/null 2>&1; then printf '  \e[32m✔\e[0m %s\n' "$1"; else printf '  \e[31m✘\e[0m %s  → %s\n' "$1" "$3"; fi; }
-    chk "Windows Terminal (WT_SESSION)"  '[[ -n ${WT_SESSION:-} ]]'          "abre esto desde Windows Terminal"
-    chk "zsh es la shell por defecto"    '[[ $(getent passwd "$(id -un)" | cut -d: -f7) == *zsh ]]' "chsh -s \$(which zsh)"
-    chk "Oh My Zsh"                      '[[ -d ~/.oh-my-zsh ]]'              "vuelve a ejecutar install.ps1"
-    chk "Powerlevel10k configurado"      '[[ -f ~/.p10k.zsh ]]'               "p10k configure"
-    chk "Interop con Windows"            'command -v powershell.exe'          "revisa [interop] en /etc/wsl.conf"
+    chk "Windows Terminal (WT_SESSION)"  '[[ -n ${WT_SESSION:-} ]]'          "open this from the iTerm-W11 app"
+    chk "zsh is the default shell"       '[[ $(getent passwd "$(id -un)" | cut -d: -f7) == *zsh ]]' "chsh -s \$(which zsh)"
+    chk "Oh My Zsh"                      '[[ -d ~/.oh-my-zsh ]]'              "run install.ps1 again"
+    chk "Powerlevel10k configured"       '[[ -f ~/.p10k.zsh ]]'               "p10k configure"
+    chk "Windows interop"                'command -v powershell.exe'          "check [interop] in /etc/wsl.conf"
     chk "chafa (imgcat)"                 'command -v chafa'                   "sudo apt install chafa"
     chk "fzf"                            'command -v fzf'                     "sudo apt install fzf"
     chk "zoxide"                         'command -v zoxide'                  "sudo apt install zoxide"
     chk "wslu (open/wslview)"            'command -v wslview'                 "sudo apt install wslu"
+    chk "dialog (SSH forms)"             'command -v dialog'                  "sudo apt install dialog"
+    chk "sshpass (Quick connect)"        'command -v sshpass'                 "sudo apt install sshpass"
     ;;
   *)
     cat <<'H'
-iTerm-W11 · utilidades estilo iTerm2 (menú "iTerm2 > Utilities")
+iTerm-W11 · iTerm2-style utilities (like iTerm2 > Utilities)
 
-  imgcat archivo       Muestra una imagen en la terminal (Sixel)
-  imgls [dir]          Lista imágenes con miniatura
-  it2copy / pbcopy     Copia al portapapeles (OSC 52, funciona por SSH)
-  it2paste / pbpaste   Pega el portapapeles de Windows
-  it2dl archivo        Copia a tu carpeta Descargas de Windows
-  it2ul                Abre el selector de Windows y copia aquí
-  it2notify T M        Notificación nativa de Windows
-  it2attention [msg]   Parpadeo de pestaña/barra de tareas
-  it2title texto       Título de la pestaña (≈ Badge)
-  it2setcolor k RRGGBB Cambia colores de la sesión al vuelo
-  it2check             ¿Estoy en Windows Terminal?
-  open ruta|url        Abre con la app de Windows (como `open` de macOS)
+  imgcat file          Show an image in the terminal (Sixel)
+  imgls [dir]          List images with thumbnails
+  it2copy / pbcopy     Copy to the clipboard (OSC 52, works over SSH)
+  it2paste / pbpaste   Paste the Windows clipboard
+  it2dl file           Copy to your Windows Downloads folder
+  it2ul                Open the Windows file picker and copy here
+  it2notify T M        Native Windows notification
+  it2attention [msg]   Flash the tab / taskbar
+  it2title text        Set the tab title (≈ Badge)
+  it2setcolor k RRGGBB Change session colors on the fly
+  it2check             Am I inside Windows Terminal?
+  open path|url        Open with the Windows app (like macOS `open`)
 
-  maquinas rapida      Conexión rápida: formulario IP/usuario/contraseña (Ctrl+Shift+O en la app)
-  maquinas             Agenda SSH: buscar y conectar a las guardadas
-  maquinas nueva       Guardar una máquina (nombre, IP, usuario, icono, color)
-  maquinas lista       Ver las máquinas guardadas  ·  maquinas ayuda: más opciones
+  machines quick       Quick connect: IP / user / password form (Ctrl+Shift+O in the app)
+  machines manage      Manage saved machines: add, edit, delete, connect
+  machines             Search your saved machines and connect
+  machines help        More options
 
-  itw update           Actualiza iTerm-W11, Oh My Zsh, Powerlevel10k, plugins y Ubuntu
-  itw doctor           Comprueba que todo está bien instalado
-  p10k configure       Cambia el estilo del prompt
+  itw update           Update iTerm-W11, Oh My Zsh, Powerlevel10k, plugins and Ubuntu
+  itw doctor           Check that everything is installed correctly
+  p10k configure       Change the prompt style
 H
     ;;
 esac

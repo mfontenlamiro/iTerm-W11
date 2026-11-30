@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# it2ul — "sube" archivos de Windows al directorio actual (como it2ul de iTerm2).
-#   it2ul              -> abre el selector de archivos de Windows
-#   it2ul 'C:\ruta\x'  -> copia esa ruta
-#   it2ul -d destino   -> copia a otra carpeta
+# it2ul — "upload" Windows files to the current directory (like iTerm2's it2ul).
+#   it2ul              -> opens the Windows file picker
+#   it2ul 'C:\path\x'  -> copies that path
+#   it2ul -d dest      -> copies to another folder
 source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
 dest=.
 [[ ${1:-} == -d ]] && { dest=$2; shift 2; }
@@ -12,13 +12,13 @@ else
   files=$(itw_ps 'Add-Type -AssemblyName System.Windows.Forms
 $owner = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true }
 $d = New-Object System.Windows.Forms.OpenFileDialog
-$d.Multiselect = $true; $d.Title = "iTerm-W11 · subir archivos"
+$d.Multiselect = $true; $d.Title = "iTerm-W11 · upload files"
 if ($d.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) {
   [Console]::OutputEncoding = [Text.Encoding]::UTF8
   $d.FileNames | ForEach-Object { [Console]::Out.WriteLine($_) }
 }')
 fi
-[[ -z $files ]] && { echo "Cancelado."; exit 0; }
+[[ -z $files ]] && { echo "Cancelled."; exit 0; }
 while IFS= read -r w; do
   [[ -z $w ]] && continue
   src=$w; [[ $w == [A-Za-z]:* || $w == \\\\* ]] && src=$(wslpath -u "$w")

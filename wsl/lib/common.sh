@@ -1,21 +1,21 @@
-# iTerm-W11 — funciones compartidas por las utilidades it2*
+# iTerm-W11 — shared functions for the it2* utilities
 # shellcheck shell=bash
 
 itw_die() { printf '%s: %s\n' "${0##*/}" "$*" >&2; exit 1; }
 
-# Ejecuta un script de Windows PowerShell 5.1 sin problemas de comillas
-# (se pasa codificado en UTF-16LE/base64 con -EncodedCommand).
+# Run a Windows PowerShell 5.1 script without quoting problems
+# (passed as UTF-16LE/base64 with -EncodedCommand).
 itw_ps() {
-  command -v powershell.exe >/dev/null || itw_die "no encuentro powershell.exe (¿interop de WSL desactivado?)"
+  command -v powershell.exe >/dev/null || itw_die "powershell.exe not found (is WSL interop disabled?)"
   local enc
   enc=$(printf '%s' "$1" | iconv -f UTF-8 -t UTF-16LE | base64 -w0)
   (cd /mnt/c 2>/dev/null || true; powershell.exe -NoProfile -NonInteractive -Sta -ExecutionPolicy Bypass -EncodedCommand "$enc") | sed 's/\r$//'
 }
 
-# Escapa una cadena para meterla entre comillas simples de PowerShell
+# Quote a string for PowerShell single quotes
 itw_ps_quote() { local s=${1//\'/\'\'}; printf "'%s'" "$s"; }
 
-# Ruta de una carpeta de Windows (%USERPROFILE%, etc.) como ruta de Linux
+# A Windows environment folder (%USERPROFILE%, ...) as a Linux path
 itw_win_env() {
   local v
   if command -v wslvar >/dev/null; then v=$(wslvar "$1" 2>/dev/null)
@@ -23,7 +23,7 @@ itw_win_env() {
   [[ -n $v ]] && wslpath -u "$v"
 }
 
-# Escribe una secuencia de escape al terminal (atravesando tmux si hace falta)
+# Write an escape sequence to the terminal (through tmux if needed)
 itw_osc() {
   local seq=$1
   if [[ -n ${TMUX:-} ]]; then seq=$'\ePtmux;'${seq//$'\e'/$'\e\e'}$'\e\\'; fi

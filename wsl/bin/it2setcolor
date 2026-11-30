@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# it2setcolor — cambia colores de la sesión actual al vuelo (como it2setcolor de iTerm2).
+# it2setcolor — change the current session's colors on the fly (like iTerm2's it2setcolor).
 #   it2setcolor bg 1e1e2e fg cdd6f4 cursor f5e0dc red ff5555 br_blue 89b4fa
 #   it2setcolor reset
 source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
-usage() { echo "Uso: it2setcolor (fg|bg|cursor|black|red|green|yellow|blue|magenta|cyan|white|br_<color>|0-15) RRGGBB ... | reset"; exit 1; }
+usage() { echo "Usage: it2setcolor (fg|bg|cursor|black|red|green|yellow|blue|magenta|cyan|white|br_<color>|0-15) RRGGBB ... | reset"; exit 1; }
 [[ $# -eq 0 ]] && usage
 if [[ $1 == reset || $1 == preset ]]; then itw_osc $'\e]104\a\e]110\a\e]111\a\e]112\a'; exit 0; fi
 declare -A idx=([black]=0 [red]=1 [green]=2 [yellow]=3 [blue]=4 [magenta]=5 [cyan]=6 [white]=7)
 while [[ $# -ge 2 ]]; do
   key=$1 hex=${2#\#}; shift 2
-  [[ $hex =~ ^[0-9a-fA-F]{6}$ ]] || itw_die "color no válido: $hex"
+  [[ $hex =~ ^[0-9a-fA-F]{6}$ ]] || itw_die "invalid color: $hex"
   rgb="rgb:${hex:0:2}/${hex:2:2}/${hex:4:2}"
   case $key in
     fg) itw_osc $'\e]10;'"$rgb"$'\a' ;;
