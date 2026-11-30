@@ -283,6 +283,56 @@ def sync_terminal(items, quiet=False):
         print(f"{C['g']}  ✔ App menu updated (▾ → {FOLDER_NAME}; Ctrl+Shift+O = Quick connect){C['0']}")
 
 
+APPEARANCE = os.path.join(ITW, 'background')     # chosen background color ("scheme" = the color scheme's)
+ZSH_GUID, PWSH_GUID = '{6f3c2b1e-8d4a-4f0e-9c7b-2a1d5e9f0c11}', '{6f3c2b1e-8d4a-4f0e-9c7b-2a1d5e9f0c12}'
+
+
+def apply_appearance(bg=None, quiet=False):
+    """Solid background for every tab + tab row of the same color (default #181818, like Claude Code)."""
+    if bg is None:
+        try:
+            bg = open(APPEARANCE).read().strip() or '#181818'
+        except FileNotFoundError:
+            bg = '#181818'
+    for path in settings_paths():
+        try:
+            with open(path, encoding='utf-8-sig') as f:
+                s = load_jsonc(f.read())
+        except Exception as e:  # noqa: BLE001
+            print(f"{C['y']}  could not read {path}: {e}{C['0']}"); continue
+        profiles = s.setdefault('profiles', {})
+        if isinstance(profiles, list):
+            profiles = s['profiles'] = {'defaults': {}, 'list': profiles}
+        d = profiles.setdefault('defaults', {})
+        for p in profiles.get('list', []):                  # old installs: transparency set per profile
+            if p.get('guid') in (ZSH_GUID, PWSH_GUID):
+                p.pop('opacity', None); p.pop('useAcrylic', None)
+        themes = [t for t in s.get('themes', []) if t.get('name') != 'iTerm-W11']
+        if bg == 'scheme':
+            for k in ('background', 'opacity', 'useAcrylic'):
+                d.pop(k, None)
+            if s.get('theme') == 'iTerm-W11':
+                s['theme'] = 'dark'
+        else:
+            d.update({'background': bg, 'opacity': 100, 'useAcrylic': False})
+            themes.append({'name': 'iTerm-W11', 'window': {'applicationTheme': 'dark', 'useMica': False},
+                           'tabRow': {'background': bg + 'FF', 'unfocusedBackground': bg + 'FF'},
+                           'tab': {'background': 'terminalBackground', 'unfocusedBackground': '#00000000',
+                                   'showCloseButton': 'hover'}})
+            s['theme'] = 'iTerm-W11'
+        s['themes'] = themes
+        s['useAcrylicInTabRow'] = False
+        tmp = path + '.itw-tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(s, f, ensure_ascii=False, indent=4)
+        os.replace(tmp, path)
+    os.makedirs(ITW, exist_ok=True)
+    with open(APPEARANCE, 'w') as f:
+        f.write(bg + '\n')
+    if not quiet:
+        print(f"{C['g']}  ✔ Background: {bg}{C['0']}")
+
+
 def sync(items, quiet=False):
     write_ssh_config(items)
     sync_terminal(items, quiet)
@@ -852,6 +902,13 @@ def main(argv):
     elif cmd == 'sync':
         sync(items)
         print(f"{C['g']}  ✔ ~/.ssh/config updated{C['0']}")
+    elif cmd == '_appearance':                             # used by `itw background` / `itw update`
+        v = args[0] if args else None
+        if v and v.lower() in ('claude', 'default'):
+            v = '#181818'
+        if v and v != 'scheme' and not re.fullmatch(r'#?[0-9a-fA-F]{6}', v):
+            die('background must be a color like #181818, "claude" or "scheme"')
+        apply_appearance(None if v is None else (v if v == 'scheme' else '#' + v.lstrip('#').upper()))
     elif cmd == '_names':                                  # for zsh completion
         for m in items:
             print(f"{m['nombre']}:{m.get('icono', '')} {target(m)} {m.get('descripcion', '')}".rstrip())

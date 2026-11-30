@@ -16,6 +16,7 @@ case ${1:-help} in
       missing=(); for p in dialog sshpass; do command -v "$p" >/dev/null || missing+=("$p"); done
       (( ${#missing[@]} )) && sudo apt-get install -y -qq "${missing[@]}" >/dev/null
       "$itw/bin/machines" sync >/dev/null 2>&1 || true
+      "$itw/bin/machines" _appearance >/dev/null 2>&1 || true
     else
       echo "  could not download iTerm-W11 (offline?)"
     fi
@@ -27,6 +28,16 @@ case ${1:-help} in
     done
     command -v apt-get >/dev/null && sudo apt-get update -qq && sudo apt-get upgrade -y -qq
     echo "Done. Open a new tab (or run 'exec zsh')."
+    ;;
+  background|bg)
+    # App background: itw background [claude|#RRGGBB|scheme]
+    case ${2:-} in
+      '') echo "Current background: $(cat ~/.iterm-w11/background 2>/dev/null || echo '#181818')"
+          echo "Usage: itw background claude      (#181818, like Claude Code)"
+          echo "       itw background '#1e1e2e'   (any color)"
+          echo "       itw background scheme      (use the color scheme's background)"; exit 0 ;;
+      *) ~/.iterm-w11/bin/machines _appearance "$2" && echo "  The app updates by itself (if not, close and reopen it)." ;;
+    esac
     ;;
   prompt)
     # Powerlevel10k styles: lean, classic, rainbow, pure (same as the `p10k configure` wizard with default answers)
@@ -146,6 +157,7 @@ iTerm-W11 · iTerm2-style utilities (like iTerm2 > Utilities)
 
   itw update           Update iTerm-W11, Oh My Zsh, Powerlevel10k, plugins and Ubuntu
   itw doctor           Check that everything is installed correctly
+  itw background claude  App background (#181818 like Claude Code, any #RRGGBB, or scheme)
   itw prompt rainbow   Prompt style: rainbow · classic · lean · pure · wizard
   itw prompt colors    Show the 256 colors · itw prompt color dir 31 = folder color
 H

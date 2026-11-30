@@ -86,7 +86,7 @@ Requisitos: Windows 11. La app trae la última versión de Windows Terminal (1.2
 | **Color Presets / importar `.itermcolors`** | ✅ Conversor incluido | `windows\convert-itermcolors.ps1` |
 | **Window Arrangements** | ✅ Restaura ventanas y paneles al abrir + layouts por línea de comandos | [`layouts/dev.cmd`](layouts/dev.cmd) |
 | Unlimited scrollback | ≈ 100.000 líneas | — |
-| Transparencia / blur | ✅ Acrylic + opacidad 95 % | — |
+| Fondo / transparencia | ✅ Fondo sólido `#181818` (como Claude Code), configurable | `itw background` |
 | Status bar | ≈ prompt derecho de Powerlevel10k (git, hora, tiempo de ejecución…) | `p10k configure` |
 | Ligaduras, emoji, GPU | ✅ nativo en Windows Terminal | — |
 | Natural text editing (`⌥←`, `⌥→`) | ✅ | `Alt/Ctrl + ←/→`, `Ctrl+Backspace` |
@@ -158,6 +158,7 @@ En el menú ▾ de la app hay un perfil **PowerShell (Oh My Posh)**: PowerShell 
 
 ## Personalización
 
+- **Fondo de la app:** `#181818` sólido (como Claude Code). Cámbialo con `itw background '#1e1e2e'` o vuelve al del esquema con `itw background scheme`.
 - **Prompt:** `itw prompt rainbow` (por defecto) · `classic` · `lean` · `pure`, o `itw prompt wizard` (= `p10k configure`) para ajustarlo pregunta a pregunta
 - **Colores del prompt:** `itw prompt colors` muestra los 256 colores con su número; `itw prompt color dir 31` cambia el fondo de la carpeta
   (segmentos: `os dir git git-modified duration time user ok error`; un 2º número cambia el color del texto). `itw prompt color vivid` = colores vivos de Rainbow (carpeta celeste, git verde, tiempo amarillo). `itw prompt color reset` lo deshace.

@@ -28,7 +28,8 @@ param(
     [string]$SettingsPath,                 # settings.json concreto (app independiente)
     [string]$HotkeyKeys = 'win+sc(41)',    # tecla de la Hotkey Window
     [string]$PowerShellProfileScript,      # si se indica: perfil "PowerShell (Oh My Posh)" que carga este script
-    [switch]$Standalone                    # app independiente: sin perfiles automáticos duplicados
+    [switch]$Standalone,                   # app independiente: sin perfiles automáticos duplicados
+    [string]$Background = '#181818'        # fondo sólido de todas las pestañas (el de Claude Code); '' = el del esquema
 )
 
 $ErrorActionPreference = 'Stop'
@@ -163,6 +164,12 @@ function Merge-Profiles($Settings, [string]$SchemeName) {
     Set-Prop $defaults 'autoMarkPrompts' $true                # Shell Integration: marcas de prompt
     Set-Prop $defaults 'showMarksOnScrollbar' $true
     if (-not (Get-Prop $defaults 'padding')) { Set-Prop $defaults 'padding' '8, 6' }
+    if ($Background) {
+        # Fondo sólido (sin transparencia ni acrílico), igual en todas las pestañas
+        Set-Prop $defaults 'background' $Background
+        Set-Prop $defaults 'opacity' 100
+        Set-Prop $defaults 'useAcrylic' $false
+    }
 
     # Perfil principal: WSL + zsh
     $zshProfile = [pscustomobject][ordered]@{
@@ -174,8 +181,6 @@ function Merge-Profiles($Settings, [string]$SchemeName) {
         colorScheme          = $SchemeName
         font                 = [pscustomobject]@{ face = $FontFace; size = $FontSize }
         cursorShape          = 'bar'
-        opacity              = 95
-        useAcrylic           = $true
         antialiasingMode     = 'grayscale'
         scrollbarState       = 'visible'
         historySize          = 100000                              # "Unlimited scrollback" (casi)
@@ -209,7 +214,19 @@ function Merge-Globals($Settings) {
     Set-Prop $Settings 'focusFollowMouse' $true                   # "Focus follows mouse"
     Set-Prop $Settings 'firstWindowPreference' 'persistedWindowLayout'  # restaurar ventanas/paneles (Window Arrangements)
     Set-Prop $Settings 'tabSwitcherMode' 'mru'                    # Ctrl+Tab en orden de uso, como iTerm2
-    Set-Prop $Settings 'useAcrylicInTabRow' $true
+    Set-Prop $Settings 'useAcrylicInTabRow' $false
+    if ($Background) {
+        # Tema de ventana: barra de pestañas del mismo color que el fondo
+        $theme = [pscustomobject][ordered]@{
+            name   = 'iTerm-W11'
+            window = [pscustomobject]@{ applicationTheme = 'dark'; useMica = $false }
+            tabRow = [pscustomobject]@{ background = "$($Background)FF"; unfocusedBackground = "$($Background)FF" }
+            tab    = [pscustomobject]@{ background = 'terminalBackground'; unfocusedBackground = '#00000000'; showCloseButton = 'hover' }
+        }
+        $themes = @(Get-Prop $Settings 'themes' | Where-Object { $_ -and $_.name -ne 'iTerm-W11' })
+        Set-Prop $Settings 'themes' (@($themes) + @($theme))
+        Set-Prop $Settings 'theme' 'iTerm-W11'
+    }
     if ($Standalone) {
         # Sin perfiles generados automáticamente (Ubuntu, PowerShell 7, Azure...): ya tenemos los nuestros
         Set-Prop $Settings 'disabledProfileSources' @('Windows.Terminal.Wsl', 'Windows.Terminal.PowershellCore', 'Windows.Terminal.Azure', 'Windows.Terminal.SSH', 'Windows.Terminal.VisualStudio')
