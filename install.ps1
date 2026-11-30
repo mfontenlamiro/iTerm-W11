@@ -34,6 +34,9 @@ $ErrorActionPreference = 'Stop'
 $Root = $PSScriptRoot
 $env:WSL_UTF8 = '1'   # que wsl.exe devuelva UTF-8 en vez de UTF-16
 $ItwHome = Join-Path $HOME '.iterm-w11'
+New-Item -ItemType Directory -Force -Path $ItwHome | Out-Null
+$LogFile = Join-Path $ItwHome 'install.log'
+try { Start-Transcript -Path $LogFile -Force | Out-Null } catch { }
 
 function Write-Step([string]$m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
 function Write-Ok([string]$m)   { Write-Host "    [ok] $m" -ForegroundColor Green }
@@ -157,6 +160,7 @@ if (-not $SkipWSL) {
             Write-Note "Todavía no puedo arrancar $Distro. Casi siempre es porque falta REINICIAR Windows tras instalar WSL."
             Write-Note 'Reinicia el PC y vuelve a ejecutar el mismo comando de instalación (lo ya hecho se salta).'
             Write-Note "Si después de reiniciar sigue fallando, ejecuta a mano:  wsl --install -d $Distro"
+            try { Stop-Transcript | Out-Null } catch { }
             exit 1
         }
     }
@@ -219,3 +223,5 @@ Write-Host '  Listo! Abre Windows Terminal (o pulsa Win+` para la Hotkey Window)
 Write-Host '  La primera vez, Powerlevel10k lanzará su asistente de configuración (p10k configure).' -ForegroundColor Green
 Write-Host '  Dentro de zsh, escribe "itw help" para ver las utilidades estilo iTerm2.' -ForegroundColor Green
 Write-Host ''
+Write-Host "  (Registro de la instalación: $LogFile)" -ForegroundColor DarkGray
+try { Stop-Transcript | Out-Null } catch { }
