@@ -1,0 +1,474 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+maquinas — agenda de conexiones SSH de iTerm-W11 (como "Profiles" de iTerm2).
+
+  maquinas                    buscar y conectar (con fzf, o un menú numerado)
+  maquinas nueva              guardar una máquina (te pregunta nombre, IP, usuario, icono...)
+  maquinas nueva NOMBRE usuario@ip[:puerto] [-d "descripción"] [-i 🍓] [-c rojo]
+  maquinas lista              ver todas
+  maquinas editar NOMBRE      cambiar sus datos
+  maquinas borrar NOMBRE      eliminarla
+  maquinas clave NOMBRE       copiar tu clave SSH para no escribir la contraseña
+  maquinas conectar NOMBRE    conectar directamente (igual que: ssh NOMBRE)
+  maquinas sync               regenerar ~/.ssh/config y el menú de la app
+
+Cada máquina aparece en el menú ▾ de la app iTerm-W11 (carpeta "Máquinas SSH") con su
+icono, y Ctrl+Shift+O abre el buscador. También queda en ~/.ssh/config: `ssh NOMBRE`.
+"""
+import json, os, re, shutil, subprocess, sys, uuid
+
+HOME = os.path.expanduser('~')
+ITW = os.path.join(HOME, '.iterm-w11')
+DB = os.path.join(ITW, 'maquinas.json')
+SSH_DIR = os.path.join(HOME, '.ssh')
+SSH_CONF = os.path.join(SSH_DIR, 'config')
+SSH_ITW = os.path.join(SSH_DIR, 'config.d', 'iterm-w11.conf')
+INCLUDE_LINE = 'Include config.d/iterm-w11.conf'
+
+GUID_PREFIX = '17e55a00'                                   # marca de los perfiles creados aquí
+PICKER_GUID = '{17e55a00-0000-4000-8000-000000000001}'
+FOLDER_NAME = 'Máquinas SSH'
+NS = uuid.UUID('6f3c2b1e-8d4a-4f0e-9c7b-2a1d5e9f0c11')
+
+ICONS = [('🖥️', 'servidor'), ('🐧', 'Linux'), ('🍓', 'Raspberry Pi'), ('🪟', 'Windows'),
+         ('🍎', 'Mac'), ('🗄️', 'NAS / almacenamiento'), ('🐳', 'Docker'), ('☁️', 'nube'),
+         ('🌐', 'web'), ('🔥', 'producción'), ('🧪', 'pruebas'), ('🏠', 'casa'),
+         ('🏢', 'oficina'), ('📡', 'router / red'), ('🎮', 'juegos'), ('🤖', 'IA / GPU')]
+COLORS = {'ninguno': None, 'rojo': '#C62828', 'naranja': '#EF6C00', 'amarillo': '#F9A825',
+          'verde': '#2E7D32', 'azul': '#1565C0', 'morado': '#6A1B9A', 'gris': '#546E7A'}
+
+C = {'b': '\033[1m', 'd': '\033[2m', 'g': '\033[32m', 'y': '\033[33m', 'r': '\033[31m', 'c': '\033[36m', '0': '\033[0m'}
+if not sys.stdout.isatty():
+    C = {k: '' for k in C}
+
+
+def die(msg):
+    print(f"{C['r']}maquinas: {msg}{C['0']}", file=sys.stderr)
+    sys.exit(1)
+
+
+# ------------------------------------------------------------------ datos
+def load():
+    try:
+        with open(DB, encoding='utf-8') as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return []
+
+
+def save(items):
+    os.makedirs(ITW, exist_ok=True)
+    items.sort(key=lambda m: m['nombre'].lower())
+    tmp = DB + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(items, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, DB)
+
+
+def find(items, name):
+    for m in items:
+        if m['nombre'].lower() == name.lower():
+            return m
+    return None
+
+
+def target(m):
+    t = f"{m['usuario']}@{m['host']}" if m.get('usuario') else m['host']
+    return t + (f":{m['puerto']}" if str(m.get('puerto', 22)) != '22' else '')
+
+
+def parse_target(s):
+    """usuario@host[:puerto]  ->  (usuario, host, puerto)"""
+    m = re.fullmatch(r'(?:([^@\s]+)@)?(\[[0-9a-fA-F:]+\]|[^:\s]+)(?::(\d+))?', s.strip())
+    if not m:
+        die(f"dirección no válida: {s!r}  (formato: usuario@192.168.1.50 o usuario@host:2222)")
+    return m.group(1) or '', m.group(2).strip('[]'), int(m.group(3) or 22)
+
+
+def valid_name(n):
+    return re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', n or '') is not None
+
+
+# ------------------------------------------------------------------ ~/.ssh/config
+def write_ssh_config(items):
+    os.makedirs(os.path.dirname(SSH_ITW), mode=0o700, exist_ok=True)
+    os.chmod(SSH_DIR, 0o700)
+    lines = ['# Generado por iTerm-W11 (comando `maquinas`). No lo edites a mano: usa `maquinas editar`.', '']
+    for m in items:
+        lines.append(f"# {m.get('icono', '')} {m.get('descripcion', '')}".rstrip())
+        lines.append(f"Host {m['nombre']}")
+        lines.append(f"    HostName {m['host']}")
+        if m.get('usuario'):
+            lines.append(f"    User {m['usuario']}")
+        if str(m.get('puerto', 22)) != '22':
+            lines.append(f"    Port {m['puerto']}")
+        lines.append('')
+    with open(SSH_ITW, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(lines))
+    os.chmod(SSH_ITW, 0o600)
+    # "Include" tiene que ir ANTES de cualquier bloque Host en ~/.ssh/config
+    current = open(SSH_CONF, encoding='utf-8').read() if os.path.exists(SSH_CONF) else ''
+    if INCLUDE_LINE not in current:
+        with open(SSH_CONF, 'w', encoding='utf-8') as f:
+            f.write(INCLUDE_LINE + '\n' + ('\n' + current if current else ''))
+        os.chmod(SSH_CONF, 0o600)
+
+
+# ------------------------------------------------------------------ menú de la app (Windows Terminal)
+def win_env(var):
+    for cmd in (['wslvar', var], ['cmd.exe', '/c', f'echo %{var}%']):
+        try:
+            out = subprocess.run(cmd, capture_output=True, text=True, cwd='/mnt/c', timeout=15).stdout.strip()
+            if out and '%' not in out:
+                return subprocess.run(['wslpath', '-u', out], capture_output=True, text=True).stdout.strip()
+        except (FileNotFoundError, subprocess.TimeoutExpired, NotADirectoryError):
+            continue
+    return None
+
+
+def settings_paths():
+    if os.environ.get('ITW_WT_SETTINGS'):
+        return [os.environ['ITW_WT_SETTINGS']]
+    local = win_env('LOCALAPPDATA')
+    if not local:
+        return []
+    app = os.path.join(local, 'Programs', 'iTerm-W11', 'app', 'settings', 'settings.json')
+    if os.path.exists(app):
+        return [app]
+    # instalado con -UseSystemTerminal: el Windows Terminal del sistema
+    pk = os.path.join(local, 'Packages')
+    found = []
+    if os.path.isdir(pk):
+        for d in os.listdir(pk):
+            p = os.path.join(pk, d, 'LocalState', 'settings.json')
+            if d.startswith('Microsoft.WindowsTerminal') and os.path.exists(p):
+                found.append(p)
+    return found
+
+
+def load_jsonc(text):
+    """JSON con comentarios // /* */ y comas finales (lo que acepta Windows Terminal)."""
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
+    out, i, n, in_str = [], 0, len(text), False
+    while i < n:
+        ch = text[i]
+        if in_str:
+            out.append(ch)
+            if ch == '\\' and i + 1 < n:
+                out.append(text[i + 1]); i += 1
+            elif ch == '"':
+                in_str = False
+        elif ch == '"':
+            in_str = True; out.append(ch)
+        elif text.startswith('//', i):
+            while i < n and text[i] != '\n':
+                i += 1
+            continue
+        elif text.startswith('/*', i):
+            j = text.find('*/', i + 2); i = n if j < 0 else j + 2
+            continue
+        else:
+            out.append(ch)
+        i += 1
+    return json.loads(re.sub(r',(\s*[}\]])', r'\1', ''.join(out)))
+
+
+def host_guid(name):
+    u = uuid.uuid5(NS, 'ssh:' + name.lower())
+    return '{' + GUID_PREFIX + str(u)[8:] + '}'
+
+
+def is_ours(guid):
+    return isinstance(guid, str) and guid.lower().startswith('{' + GUID_PREFIX)
+
+
+def sync_terminal(items, quiet=False):
+    distro = os.environ.get('WSL_DISTRO_NAME', 'Ubuntu')
+    paths = settings_paths()
+    if not paths:
+        if not quiet:
+            print(f"{C['y']}  (no encuentro la app iTerm-W11; sólo se actualizó ~/.ssh/config){C['0']}")
+        return
+    for path in paths:
+        try:
+            with open(path, encoding='utf-8-sig') as f:
+                s = load_jsonc(f.read())
+        except Exception as e:  # noqa: BLE001
+            print(f"{C['y']}  no pude leer {path}: {e}{C['0']}"); continue
+
+        profiles = s.setdefault('profiles', {})
+        if isinstance(profiles, list):
+            profiles = s['profiles'] = {'defaults': {}, 'list': profiles}
+        lst = [p for p in profiles.get('list', []) if not is_ours(p.get('guid'))]
+
+        ours = [{
+            'guid': PICKER_GUID,
+            'name': 'Buscar y conectar…',
+            'commandline': f'wsl.exe -d {distro} -e bash -lc "~/.iterm-w11/bin/maquinas"',
+            'icon': '🔎',
+            'hidden': False,
+        }]
+        for m in items:
+            p = {
+                'guid': host_guid(m['nombre']),
+                'name': m['nombre'] + (f" · {m['descripcion']}" if m.get('descripcion') else ''),
+                'commandline': f"wsl.exe -d {distro} -e ssh {m['nombre']}",
+                'icon': m.get('icono') or '🖥️',
+                'tabTitle': m['nombre'],
+                'suppressApplicationTitle': True,
+                'closeOnExit': 'graceful',
+                'hidden': False,
+            }
+            if m.get('color'):
+                p['tabColor'] = m['color']
+            ours.append(p)
+        profiles['list'] = lst + ours
+
+        # Carpeta "Máquinas SSH" arriba del menú ▾
+        menu = [e for e in s.get('newTabMenu', [{'type': 'remainingProfiles'}])
+                if not (e.get('type') == 'folder' and e.get('name') == FOLDER_NAME)]
+        entries = [{'type': 'profile', 'profile': PICKER_GUID}]
+        if items:
+            entries.append({'type': 'separator'})
+            entries += [{'type': 'profile', 'profile': host_guid(m['nombre'])} for m in items]
+        menu.insert(0, {'type': 'folder', 'name': FOLDER_NAME, 'icon': '🔌', 'entries': entries, 'inline': 'never', 'allowEmpty': True})
+        if not any(e.get('type') == 'remainingProfiles' for e in menu):
+            menu.append({'type': 'remainingProfiles'})
+        s['newTabMenu'] = menu
+
+        # Ctrl+Shift+O -> buscador (como Cmd+O "Open Profiles" de iTerm2)
+        aid, keys = 'User.itw.sshPicker', 'ctrl+shift+o'
+        cmd = {'action': 'newTab', 'profile': PICKER_GUID}
+        acts = [a for a in s.get('actions', []) if a.get('id') != aid and str(a.get('keys', '')).lower() != keys]
+        if 'keybindings' in s:
+            s['keybindings'] = [k for k in s['keybindings'] if k.get('id') != aid and str(k.get('keys', '')).lower() != keys]
+            s['keybindings'].append({'id': aid, 'keys': keys})
+            acts.append({'command': cmd, 'id': aid})
+        else:
+            acts.append({'command': cmd, 'keys': keys})
+        s['actions'] = acts
+
+        tmp = path + '.itw-tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(s, f, ensure_ascii=False, indent=4)
+        os.replace(tmp, path)
+    if not quiet:
+        print(f"{C['g']}  ✔ menú de la app actualizado (▾ → {FOLDER_NAME}, o Ctrl+Shift+O){C['0']}")
+
+
+def sync(items, quiet=False):
+    write_ssh_config(items)
+    sync_terminal(items, quiet)
+
+
+# ------------------------------------------------------------------ interacción
+def ask(prompt, default=None, required=False):
+    while True:
+        suffix = f" {C['d']}[{default}]{C['0']}" if default not in (None, '') else ''
+        try:
+            v = input(f"  {prompt}{suffix}: ").strip()
+        except EOFError:
+            v = ''
+        if not v and default is not None:
+            v = str(default)
+        if v or not required:
+            return v
+        print(f"  {C['y']}(obligatorio){C['0']}")
+
+
+def choose_icon(default=None):
+    print(f"  Icono:")
+    for i, (ic, label) in enumerate(ICONS, 1):
+        end = '\n' if i % 4 == 0 else ''
+        print(f"   {i:>2}) {ic} {label:<22}", end=end)
+    print()
+    v = ask('Número de icono (o pega cualquier emoji)', default or '1')
+    if v.isdigit() and 1 <= int(v) <= len(ICONS):
+        return ICONS[int(v) - 1][0]
+    return v or ICONS[0][0]
+
+
+def choose_color(default=None):
+    names = list(COLORS)
+    cur = next((k for k, v in COLORS.items() if v == default), 'ninguno')
+    print('  Color de la pestaña: ' + '  '.join(f"{i}) {n}" for i, n in enumerate(names, 1)))
+    v = ask('Número o nombre', cur)
+    if v.isdigit() and 1 <= int(v) <= len(names):
+        return COLORS[names[int(v) - 1]]
+    if v.lower() in COLORS:
+        return COLORS[v.lower()]
+    if re.fullmatch(r'#?[0-9a-fA-F]{6}', v):
+        return '#' + v.lstrip('#').upper()
+    return None
+
+
+def form(m=None):
+    m = dict(m or {})
+    print(f"\n{C['b']}{'Editar' if m else 'Nueva'} máquina SSH{C['0']}  {C['d']}(Enter = valor entre corchetes){C['0']}")
+    while True:
+        n = ask('Nombre corto (sin espacios, p. ej. raspberry, nas, web-prod)', m.get('nombre'), True)
+        if valid_name(n):
+            break
+        print(f"  {C['y']}Sólo letras, números, punto, guion y guion bajo.{C['0']}")
+    m['nombre'] = n
+    m['descripcion'] = ask('Descripción (p. ej. "Servidor de casa")', m.get('descripcion', ''))
+    m['host'] = ask('Dirección IP o nombre del host', m.get('host'), True)
+    m['usuario'] = ask('Usuario', m.get('usuario') or os.environ.get('USER', ''))
+    while True:
+        p = ask('Puerto', m.get('puerto', 22))
+        if p.isdigit() and 0 < int(p) < 65536:
+            m['puerto'] = int(p); break
+    m['icono'] = choose_icon(m.get('icono'))
+    m['color'] = choose_color(m.get('color'))
+    return m
+
+
+def offer_key(m):
+    if not sys.stdin.isatty():
+        return
+    v = ask('¿Configurar tu clave SSH para entrar sin contraseña? (s/n)', 's').lower()
+    if v.startswith('s') or v.startswith('y'):
+        copy_key(m)
+
+
+def copy_key(m):
+    key = os.path.join(SSH_DIR, 'id_ed25519')
+    if not os.path.exists(key):
+        print(f"  Creando tu clave SSH ({key})...")
+        subprocess.run(['ssh-keygen', '-t', 'ed25519', '-N', '', '-f', key, '-C', f"{os.environ.get('USER', 'yo')}@iterm-w11"], check=False)
+    print(f"  Te pedirá la contraseña de {target(m)} una última vez:")
+    r = subprocess.run(['ssh-copy-id', '-i', key + '.pub', m['nombre']])
+    if r.returncode == 0:
+        print(f"{C['g']}  ✔ Listo: ya puedes entrar con `ssh {m['nombre']}` sin contraseña.{C['0']}")
+
+
+def print_list(items):
+    if not items:
+        print("  No tienes máquinas guardadas. Añade una con:  maquinas nueva")
+        return
+    w = max(len(m['nombre']) for m in items)
+    for m in items:
+        desc = f"  {C['d']}{m['descripcion']}{C['0']}" if m.get('descripcion') else ''
+        print(f"  {m.get('icono', '🖥️')}  {C['b']}{m['nombre']:<{w}}{C['0']}  {C['c']}{target(m)}{C['0']}{desc}")
+
+
+def pick(items):
+    if not items:
+        print_list(items)
+        return None
+    lines = [f"{m.get('icono', '🖥️')}  {m['nombre']}\t{target(m)}\t{m.get('descripcion', '')}" for m in items]
+    if shutil.which('fzf'):
+        r = subprocess.run(['fzf', '--height=50%', '--reverse', '--delimiter=\t', '--tabstop=4',
+                            '--prompt=ssh ❯ ', '--header=Enter: conectar · Esc: salir'],
+                           input='\n'.join(lines), capture_output=False, stdout=subprocess.PIPE, text=True)
+        if r.returncode != 0 or not r.stdout.strip():
+            return None
+        name = r.stdout.split('\t')[0].split()[-1]
+        return find(items, name)
+    for i, l in enumerate(lines, 1):
+        print(f"  {i:>2}) {l.replace(chr(9), '   ')}")
+    v = ask('¿A cuál te conectas? (número)')
+    return items[int(v) - 1] if v.isdigit() and 1 <= int(v) <= len(items) else None
+
+
+def connect(m):
+    print(f"{C['d']}→ ssh {m['nombre']}  ({target(m)}){C['0']}", flush=True)
+    os.execvp('ssh', ['ssh', m['nombre']])
+
+
+# ------------------------------------------------------------------ main
+def main(argv):
+    items = load()
+    cmd = argv[0] if argv else 'buscar'
+    args = argv[1:]
+    aliases = {'add': 'nueva', 'nuevo': 'nueva', 'agregar': 'nueva', 'añadir': 'nueva',
+               'ls': 'lista', 'list': 'lista', 'listar': 'lista',
+               'rm': 'borrar', 'remove': 'borrar', 'eliminar': 'borrar', 'del': 'borrar',
+               'edit': 'editar', 'key': 'clave', 'connect': 'conectar', 'c': 'conectar',
+               'pick': 'buscar', 'help': 'ayuda', '-h': 'ayuda', '--help': 'ayuda'}
+    cmd = aliases.get(cmd, cmd)
+
+    if cmd == 'buscar':
+        m = pick(items)
+        if m:
+            connect(m)
+    elif cmd == 'lista':
+        print_list(items)
+    elif cmd == 'nueva':
+        if args:   # modo rápido: maquinas nueva NOMBRE usuario@ip[:puerto] [-d desc] [-i icono] [-c color]
+            if len(args) < 2:
+                die('uso: maquinas nueva NOMBRE usuario@ip[:puerto] [-d "descripción"] [-i 🍓] [-c rojo]')
+            name, tgt, rest = args[0], args[1], args[2:]
+            if not valid_name(name):
+                die('el nombre sólo puede tener letras, números, punto, guion y guion bajo (sin espacios)')
+            user, host, port = parse_target(tgt)
+            m = {'nombre': name, 'host': host, 'usuario': user, 'puerto': port, 'icono': '🖥️', 'descripcion': '', 'color': None}
+            for flag, val in zip(rest[::2], rest[1::2]):
+                if flag in ('-d', '--descripcion'):
+                    m['descripcion'] = val
+                elif flag in ('-i', '--icono'):
+                    m['icono'] = ICONS[int(val) - 1][0] if val.isdigit() and 1 <= int(val) <= len(ICONS) else val
+                elif flag in ('-c', '--color'):
+                    m['color'] = COLORS.get(val.lower(), ('#' + val.lstrip('#').upper()) if re.fullmatch(r'#?[0-9a-fA-F]{6}', val) else None)
+        else:
+            m = form()
+        if find(items, m['nombre']):
+            die(f"ya existe una máquina llamada '{m['nombre']}' (usa: maquinas editar {m['nombre']})")
+        items.append(m); save(items); sync(items)
+        print(f"{C['g']}  ✔ Guardada: {m['icono']} {m['nombre']} → {target(m)}{C['0']}")
+        if not args:
+            offer_key(m)
+        print(f"  Conéctate con:  {C['b']}ssh {m['nombre']}{C['0']}   ·   desde el menú ▾ de la app   ·   o Ctrl+Shift+O")
+    elif cmd == 'editar':
+        if not args:
+            die('uso: maquinas editar NOMBRE')
+        old = find(items, args[0]) or die(f"no existe '{args[0]}'")
+        new = form(old)
+        items = [x for x in items if x is not old]
+        if find(items, new['nombre']):
+            die(f"ya existe otra máquina llamada '{new['nombre']}'")
+        items.append(new); save(items); sync(items)
+        print(f"{C['g']}  ✔ Actualizada: {new['icono']} {new['nombre']}{C['0']}")
+    elif cmd == 'borrar':
+        if not args:
+            die('uso: maquinas borrar NOMBRE')
+        m = find(items, args[0]) or die(f"no existe '{args[0]}'")
+        items = [x for x in items if x is not m]
+        save(items); sync(items)
+        print(f"{C['g']}  ✔ Borrada: {m['nombre']}{C['0']}")
+    elif cmd == 'clave':
+        if not args:
+            die('uso: maquinas clave NOMBRE')
+        copy_key(find(items, args[0]) or die(f"no existe '{args[0]}'"))
+    elif cmd == 'conectar':
+        if not args:
+            m = pick(items)
+        else:
+            m = find(items, args[0]) or die(f"no existe '{args[0]}'")
+        if m:
+            connect(m)
+    elif cmd == 'sync':
+        sync(items)
+        print(f"{C['g']}  ✔ ~/.ssh/config actualizado{C['0']}")
+    elif cmd == '_nombres':          # para el autocompletado de zsh
+        for m in items:
+            print(f"{m['nombre']}:{m.get('icono', '')} {target(m)} {m.get('descripcion', '')}".rstrip())
+    elif cmd == 'ayuda':
+        print(__doc__.strip())
+    else:
+        m = find(items, cmd)   # `maquinas raspberry` = conectar
+        if m:
+            connect(m)
+        die(f"no conozco '{cmd}'. Escribe: maquinas ayuda")
+
+
+if __name__ == '__main__':
+    try:
+        main(sys.argv[1:])
+    except KeyboardInterrupt:
+        print()
+        sys.exit(130)

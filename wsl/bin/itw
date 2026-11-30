@@ -12,6 +12,7 @@ case ${1:-help} in
       done
       chmod +x "$itw"/bin/*
       sed 's/\r$//' "$tmp/wsl/zshrc" > "$HOME/.zshrc"
+      "$itw/bin/maquinas" sync >/dev/null 2>&1 || true
     else
       echo "  no se pudo descargar iTerm-W11 (¿sin conexión?)"
     fi
@@ -52,6 +53,10 @@ iTerm-W11 · utilidades estilo iTerm2 (menú "iTerm2 > Utilities")
   it2setcolor k RRGGBB Cambia colores de la sesión al vuelo
   it2check             ¿Estoy en Windows Terminal?
   open ruta|url        Abre con la app de Windows (como `open` de macOS)
+
+  maquinas             Agenda SSH: buscar y conectar (también Ctrl+Shift+O en la app)
+  maquinas nueva       Guardar una máquina (nombre, IP, usuario, icono, color)
+  maquinas lista       Ver las máquinas guardadas  ·  maquinas ayuda: más opciones
 
   itw update           Actualiza iTerm-W11, Oh My Zsh, Powerlevel10k, plugins y Ubuntu
   itw doctor           Comprueba que todo está bien instalado

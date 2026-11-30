@@ -81,6 +81,7 @@ Requisitos: Windows 11. La app trae la última versión de Windows Terminal (1.2
 | **Badges** | ≈ Título de pestaña | `it2title "texto"` |
 | Notificaciones / alertas al terminar | ✅ Notificación de Windows + parpadeo de la barra de tareas al terminar un comando de más de 30 s | automático, `it2notify` |
 | **Profiles** | ✅ Perfiles de Windows Terminal | menú ▾ |
+| Perfiles SSH / *Open Profiles* (`⌘O`) | ✅ Agenda de máquinas con iconos en el menú ▾ | `maquinas`, `Ctrl+Shift+O` |
 | **Dynamic Profiles** | ✅ JSON Fragments | [`fragments/`](fragments/) |
 | **Color Presets / importar `.itermcolors`** | ✅ Conversor incluido | `windows\convert-itermcolors.ps1` |
 | **Window Arrangements** | ✅ Restaura ventanas y paneles al abrir + layouts por línea de comandos | [`layouts/dev.cmd`](layouts/dev.cmd) |
@@ -114,6 +115,24 @@ Requisitos: Windows 11. La app trae la última versión de Windows Terminal (1.2
 | `it2check` | ¿Estoy dentro de Windows Terminal? |
 | `open ruta\|url` | Abre con la aplicación de Windows |
 | `itw update` · `itw doctor` | Actualiza todo · Diagnostica la instalación |
+
+### Máquinas SSH (agenda de conexiones)
+
+Guarda tus servidores con un nombre, una descripción, un **icono** y un color de pestaña, y conéctate sin teclear:
+
+```bash
+maquinas nueva            # te pregunta nombre, IP, usuario, puerto, icono y color
+maquinas nueva raspberry pi@192.168.1.50 -d "Raspberry del salón" -i 🍓 -c verde   # o de una vez
+maquinas                  # buscador: escribe parte del nombre y Enter
+maquinas lista            # ver todas
+maquinas clave raspberry  # copiar tu clave SSH: no volverás a escribir la contraseña
+maquinas editar raspberry · maquinas borrar raspberry
+```
+
+- En la app, el menú **▾ → 🔌 Máquinas SSH** muestra cada máquina con su icono: un clic abre una pestaña ya conectada
+  (con su color, p. ej. rojo para producción).
+- **`Ctrl+Shift+O`** (como `⌘O` de iTerm2) abre el buscador.
+- También quedan en `~/.ssh/config`, así que `ssh raspberry`, `scp archivo raspberry:` y el autocompletado funcionan.
 
 ### Oh My Zsh: plugins incluidos
 

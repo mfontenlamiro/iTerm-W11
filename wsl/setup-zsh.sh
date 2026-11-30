@@ -28,8 +28,8 @@ if ! command -v apt-get >/dev/null; then
 else
   apt_install() { $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@"; }
   $SUDO apt-get update -qq || note "apt-get update dio errores; continúo con lo que haya"
-  apt_install zsh git curl ca-certificates unzip >/dev/null
-  ok "zsh git curl"
+  apt_install zsh git curl ca-certificates unzip python3 openssh-client >/dev/null
+  ok "zsh git curl python3 ssh"
   # Opcionales: si alguno no existe en tu versión de Ubuntu, se salta.
   for p in fzf zoxide bat eza chafa libsixel-bin tmux wslu command-not-found; do
     if apt_install "$p" >/dev/null 2>&1; then ok "$p"; else note "$p no disponible (opcional)"; fi

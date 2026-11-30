@@ -72,6 +72,17 @@ _itw_timer_precmd() {
 add-zsh-hook preexec _itw_timer_preexec
 add-zsh-hook precmd  _itw_timer_precmd
 
+# ------------------------------------------------------------------ maquinas (agenda SSH): autocompletado
+_itw_maquinas() {
+  local -a cmds names
+  cmds=('nueva:guardar una máquina' 'lista:ver todas' 'editar:cambiar sus datos' 'borrar:eliminarla'
+        'clave:entrar sin contraseña' 'conectar:conectar' 'sync:regenerar el menú' 'ayuda:ayuda')
+  names=(${(f)"$(maquinas _nombres 2>/dev/null)"})
+  if (( CURRENT == 2 )); then _describe 'comando' cmds; _describe 'máquina' names
+  else _describe 'máquina' names; fi
+}
+(( $+functions[compdef] )) && compdef _itw_maquinas maquinas
+
 # ------------------------------------------------------------------ hábitos de macOS
 alias pbcopy='it2copy'
 alias pbpaste='it2paste'

@@ -302,6 +302,12 @@ if (-not $SkipTerminal) {
     }
 }
 
+# Menú "Máquinas SSH" de la app (lo genera el comando `maquinas` dentro de WSL)
+if (-not $SkipWSL -and -not $SkipTerminal) {
+    Invoke-Native { & wsl.exe -d $Distro -e bash -lc '~/.iterm-w11/bin/maquinas sync' 2>$null | Out-Null }
+    if ($LASTEXITCODE -eq 0) { Write-Ok 'Menú "Máquinas SSH" listo (comando: maquinas nueva)' }
+}
+
 # Sólo en modo -UseSystemTerminal: añadir el estilo al perfil de PowerShell 7 del usuario.
 # (En la app independiente el perfil "PowerShell (Oh My Posh)" lo carga por su cuenta.)
 if ($UseSystemTerminal -and -not $SkipPowerShellProfile -and $pwshPath) {
