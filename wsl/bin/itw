@@ -2,6 +2,21 @@
 # itw — ayuda, actualización y diagnóstico de iTerm-W11
 case ${1:-help} in
   update)
+    # 1) Archivos de iTerm-W11 (utilidades, integración con zsh y ~/.zshrc) desde GitHub
+    itw=$HOME/.iterm-w11; tmp=$(mktemp -d)
+    echo "↻ iTerm-W11"
+    if curl -fsSL "https://github.com/mfontenlamiro/iTerm-W11/archive/${ITW_BRANCH:-HEAD}.tar.gz" | tar xz -C "$tmp" --strip-components=1; then
+      for d in bin lib zsh; do
+        mkdir -p "$itw/$d"
+        for f in "$tmp"/wsl/$d/*; do sed 's/\r$//' "$f" > "$itw/$d/${f##*/}.new" && mv "$itw/$d/${f##*/}.new" "$itw/$d/${f##*/}"; done
+      done
+      chmod +x "$itw"/bin/*
+      sed 's/\r$//' "$tmp/wsl/zshrc" > "$HOME/.zshrc"
+    else
+      echo "  no se pudo descargar iTerm-W11 (¿sin conexión?)"
+    fi
+    rm -rf "$tmp"
+    # 2) Oh My Zsh, Powerlevel10k y plugins
     omz=$HOME/.oh-my-zsh; c=${ZSH_CUSTOM:-$omz/custom}
     for d in "$omz" "$c"/themes/powerlevel10k "$c"/plugins/zsh-*; do
       [[ -d $d/.git ]] && { printf '↻ %s\n' "${d##*/}"; git -C "$d" pull --ff-only -q; }
@@ -38,7 +53,7 @@ iTerm-W11 · utilidades estilo iTerm2 (menú "iTerm2 > Utilities")
   it2check             ¿Estoy en Windows Terminal?
   open ruta|url        Abre con la app de Windows (como `open` de macOS)
 
-  itw update           Actualiza Oh My Zsh, Powerlevel10k y plugins
+  itw update           Actualiza iTerm-W11, Oh My Zsh, Powerlevel10k, plugins y Ubuntu
   itw doctor           Comprueba que todo está bien instalado
   p10k configure       Cambia el estilo del prompt
 H
