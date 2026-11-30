@@ -13,6 +13,9 @@
     Antes de tocar nada guarda una copia: settings.json.itw-backup-AAAAMMDD-HHMMSS
 
     Se puede volver a ejecutar las veces que quieras (es idempotente).
+
+    Con -SettingsPath configura sólo ese settings.json (el de la app independiente
+    iTerm-W11) y NO toca el Windows Terminal del sistema.
 #>
 [CmdletBinding()]
 param(
@@ -21,12 +24,17 @@ param(
     [string]$ProfileName = 'zsh (Oh My Zsh)',
     [string]$FontFace = 'MesloLGS NF',
     [int]$FontSize = 11,
-    [switch]$AllSchemes
+    [switch]$AllSchemes,
+    [string]$SettingsPath,                 # settings.json concreto (app independiente)
+    [string]$HotkeyKeys = 'win+sc(41)',    # tecla de la Hotkey Window
+    [string]$PowerShellProfileScript,      # si se indica: perfil "PowerShell (Oh My Posh)" que carga este script
+    [switch]$Standalone                    # app independiente: sin perfiles automáticos duplicados
 )
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path $PSScriptRoot -Parent
 $ProfileGuid = '{6f3c2b1e-8d4a-4f0e-9c7b-2a1d5e9f0c11}'
+$PwshGuid    = '{6f3c2b1e-8d4a-4f0e-9c7b-2a1d5e9f0c12}'
 
 function Set-Prop($Obj, [string]$Name, $Value) {
     if ($Obj.PSObject.Properties[$Name]) { $Obj.$Name = $Value }
@@ -39,6 +47,10 @@ function Get-Prop($Obj, [string]$Name) {
 
 # ---------------------------------------------------------------- settings.json a modificar
 function Get-SettingsPaths {
+    if ($SettingsPath) {
+        New-Item -ItemType Directory -Force -Path (Split-Path $SettingsPath) | Out-Null
+        return @($SettingsPath)
+    }
     $paths = @()
     Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Packages') -Directory -Filter 'Microsoft.WindowsTerminal*_8wekyb3d8bbwe' -ErrorAction SilentlyContinue |
         ForEach-Object {
@@ -81,7 +93,7 @@ function Get-Schemes {
 # ---------------------------------------------------------------- atajos estilo iTerm2
 #   (en Windows, Cmd -> Ctrl+Alt / Ctrl+Shift para no pisar los atajos de la shell)
 $OurActions = @(
-    @{ id = 'User.itw.hotkeyWindow';  keys = 'win+sc(41)';        command = [ordered]@{ action = 'globalSummon'; name = '_quake'; dropdownDuration = 150; toggleVisibility = $true; monitor = 'toCurrent'; desktop = 'toCurrent' } }  # Hotkey Window (Win+`)
+    @{ id = 'User.itw.hotkeyWindow';  keys = $HotkeyKeys;          command = [ordered]@{ action = 'globalSummon'; name = '_quake'; dropdownDuration = 150; toggleVisibility = $true; monitor = 'toCurrent'; desktop = 'toCurrent' } }  # Hotkey Window (Win+`)
     @{ id = 'User.itw.splitRight';    keys = 'ctrl+alt+d';        command = [ordered]@{ action = 'splitPane'; split = 'right'; splitMode = 'duplicate' } }      # Cmd+D
     @{ id = 'User.itw.splitDown';     keys = 'ctrl+alt+shift+d';  command = [ordered]@{ action = 'splitPane'; split = 'down';  splitMode = 'duplicate' } }      # Cmd+Shift+D
     @{ id = 'User.itw.prevPane';      keys = 'ctrl+alt+[';        command = [ordered]@{ action = 'moveFocus'; direction = 'previousInOrder' } }                 # Cmd+[
@@ -169,12 +181,25 @@ function Merge-Profiles($Settings, [string]$SchemeName) {
         historySize          = 100000                              # "Unlimited scrollback" (casi)
         hidden               = $false
     }
-    $list = @(Get-Prop $profiles 'list' | Where-Object { $_ -and (Get-Prop $_ 'guid') -ne $ProfileGuid })
+    $list = @(Get-Prop $profiles 'list' | Where-Object { $_ -and (Get-Prop $_ 'guid') -notin $ProfileGuid, $PwshGuid })
     # Ocultar el perfil automático de esa distro para no ver "Ubuntu" dos veces
     foreach ($p in $list) {
         if ((Get-Prop $p 'source') -eq 'Windows.Terminal.Wsl' -and (Get-Prop $p 'name') -eq $Distro) { Set-Prop $p 'hidden' $true }
     }
-    Set-Prop $profiles 'list' (@($zshProfile) + $list)
+    $ours = @($zshProfile)
+    if ($PowerShellProfileScript) {
+        # PowerShell 7 con el estilo de iTerm-W11, cargado sólo aquí (no se toca tu $PROFILE)
+        $ours += [pscustomobject][ordered]@{
+            guid        = $PwshGuid
+            name        = 'PowerShell (Oh My Posh)'
+            commandline = "pwsh.exe -NoLogo -NoExit -Command `". '$PowerShellProfileScript'`""
+            startingDirectory = '%USERPROFILE%'
+            icon        = [char]::ConvertFromUtf32(0x26A1)   # ⚡
+            colorScheme = $SchemeName
+            hidden      = $false
+        }
+    }
+    Set-Prop $profiles 'list' ($ours + $list)
     Set-Prop $Settings 'defaultProfile' $ProfileGuid
 }
 
@@ -185,6 +210,10 @@ function Merge-Globals($Settings) {
     Set-Prop $Settings 'firstWindowPreference' 'persistedWindowLayout'  # restaurar ventanas/paneles (Window Arrangements)
     Set-Prop $Settings 'tabSwitcherMode' 'mru'                    # Ctrl+Tab en orden de uso, como iTerm2
     Set-Prop $Settings 'useAcrylicInTabRow' $true
+    if ($Standalone) {
+        # Sin perfiles generados automáticamente (Ubuntu, PowerShell 7, Azure...): ya tenemos los nuestros
+        Set-Prop $Settings 'disabledProfileSources' @('Windows.Terminal.Wsl', 'Windows.Terminal.PowershellCore', 'Windows.Terminal.Azure', 'Windows.Terminal.SSH', 'Windows.Terminal.VisualStudio')
+    }
 }
 
 # ---------------------------------------------------------------- main

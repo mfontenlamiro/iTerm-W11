@@ -4,13 +4,16 @@
     iTerm-W11 — el combo clásico iTerm2 + Oh My Zsh, para Windows 11.
 
 .DESCRIPTION
-    1. Instala Windows Terminal, PowerShell 7, Git, Oh My Posh, fzf y zoxide (winget).
+    1. Instala PowerShell 7, Oh My Posh, fzf y zoxide (winget).
     2. Instala la fuente MesloLGS NF (la recomendada por Powerlevel10k).
     3. Instala WSL2 + Ubuntu y, dentro, zsh + Oh My Zsh + Powerlevel10k + plugins
        + las utilidades estilo iTerm2 (imgcat, it2copy, it2dl, it2ul, ...).
-    4. Configura Windows Terminal para que se comporte como iTerm2
+    4. Instala la APP iTerm-W11: una copia portable e independiente de Windows Terminal,
+       con su propio icono, accesos directos y configuración tipo iTerm2
        (Hotkey Window, paneles, broadcast input, marcas, temas, atajos...).
-    5. (Opcional) Perfil de PowerShell con Oh My Posh, para las pestañas nativas.
+       El Windows Terminal de Windows y tu perfil de PowerShell NO se tocan
+       (igual que en macOS, donde Terminal.app sigue estando e iTerm2 va aparte).
+       Con -UseSystemTerminal, en cambio, se configura el Windows Terminal del sistema.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -27,7 +30,9 @@ param(
     [switch]$SkipFonts,
     [switch]$SkipWSL,
     [switch]$SkipTerminal,
-    [switch]$SkipPowerShellProfile
+    [switch]$SkipPowerShellProfile,
+    [switch]$UseSystemTerminal,           # modificar el Windows Terminal del sistema en vez de instalar la app aparte
+    [switch]$NoDesktopShortcut
 )
 
 $ErrorActionPreference = 'Stop'
@@ -81,9 +86,8 @@ if (-not $SkipPackages) {
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
         throw 'No encuentro winget. Instala/actualiza "App Installer" desde Microsoft Store y vuelve a ejecutar.'
     }
-    Install-WingetPackage 'Microsoft.WindowsTerminal' 'Windows Terminal'
+    if ($UseSystemTerminal) { Install-WingetPackage 'Microsoft.WindowsTerminal' 'Windows Terminal' }
     Install-WingetPackage 'Microsoft.PowerShell'      'PowerShell 7'
-    Install-WingetPackage 'Git.Git'                   'Git for Windows'
     if (-not $SkipPowerShellProfile) {
         Install-WingetPackage 'JanDeDobbeleer.OhMyPosh' 'Oh My Posh'
         Install-WingetPackage 'junegunn.fzf'            'fzf'
@@ -179,7 +183,7 @@ if (-not $SkipWSL) {
 }
 
 # --------------------------------------------------------------------------------------------
-# 4. Windows Terminal "a lo iTerm2"
+# 4. La app iTerm-W11 (Windows Terminal portable e independiente, configurado como iTerm2)
 # --------------------------------------------------------------------------------------------
 $pwsh = Get-Command pwsh.exe -ErrorAction SilentlyContinue
 if (-not $pwsh -and (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe")) {
@@ -189,26 +193,119 @@ $pwshPath = $null
 if ($pwsh -is [System.Management.Automation.CommandInfo]) { $pwshPath = $pwsh.Source }
 elseif ($pwsh) { $pwshPath = $pwsh.FullName }
 
+$AppHome     = Join-Path $env:LOCALAPPDATA 'Programs\iTerm-W11'
+$AppDir      = Join-Path $AppHome 'app'
+$AppExe      = Join-Path $AppDir 'WindowsTerminal.exe'
+$AppSettings = Join-Path $AppDir 'settings\settings.json'   # modo portable: la config vive junto al .exe
+$PsProfileScript = Join-Path $ItwHome 'powershell-profile.ps1'
+
+function Install-ItwApp {
+    Write-Step 'Instalando la app iTerm-W11 (independiente del Windows Terminal de Windows)'
+    $arch = 'x64'
+    if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { $arch = 'arm64' }
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+    # Última versión publicada de Windows Terminal (zip portable oficial de Microsoft)
+    $version = $null; $url = $null
+    try {
+        $rel = Invoke-RestMethod -UseBasicParsing -Uri 'https://api.github.com/repos/microsoft/terminal/releases/latest' -Headers @{ 'User-Agent' = 'iTerm-W11' }
+        $asset = $rel.assets | Where-Object { $_.name -match "^Microsoft\.WindowsTerminal_[\d\.]+_$arch\.zip$" } | Select-Object -First 1
+        if ($asset) { $url = $asset.browser_download_url; $version = $rel.tag_name }
+    } catch {
+        Write-Note "No pude consultar la última versión ($($_.Exception.Message)). Uso una versión conocida."
+    }
+    if (-not $url) {
+        $version = 'v1.22.11141.0'
+        $url = "https://github.com/microsoft/terminal/releases/download/$version/Microsoft.WindowsTerminal_1.22.11141.0_$arch.zip"
+    }
+
+    $verFile = Join-Path $AppHome 'version.txt'
+    if ((Test-Path $AppExe) -and (Test-Path $verFile) -and ((Get-Content $verFile -Raw).Trim() -eq $version)) {
+        Write-Ok "ya está instalada ($version)"
+        return
+    }
+    $running = @(Get-Process WindowsTerminal -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($AppDir, [StringComparison]::OrdinalIgnoreCase) })
+    if ($running.Count -gt 0 -and (Test-Path $AppExe)) {
+        Write-Note "Hay una versión nueva ($version), pero la app iTerm-W11 está abierta. Ciérrala y vuelve a ejecutar el instalador para actualizarla."
+        return
+    }
+
+    Write-Host "    descargando Windows Terminal $version ($arch)..."
+    $tmp = Join-Path $env:TEMP ('itw-app-' + [guid]::NewGuid())
+    New-Item -ItemType Directory -Path $tmp | Out-Null
+    try {
+        $zip = Join-Path $tmp 'wt.zip'
+        Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip
+        Expand-Archive -Path $zip -DestinationPath $tmp
+        $exe = Get-ChildItem $tmp -Recurse -Filter 'WindowsTerminal.exe' | Select-Object -First 1
+        if (-not $exe) { throw 'El zip descargado no contiene WindowsTerminal.exe' }
+
+        New-Item -ItemType Directory -Force -Path $AppHome | Out-Null
+        # Conservar tu configuración al actualizar
+        $settingsDir = Join-Path $AppDir 'settings'
+        $savedSettings = Join-Path $tmp 'settings-saved'
+        if (Test-Path $settingsDir) { Move-Item $settingsDir $savedSettings }
+        if (Test-Path $AppDir) { Remove-Item $AppDir -Recurse -Force }
+        Move-Item $exe.Directory.FullName $AppDir
+        if (Test-Path $savedSettings) { Move-Item $savedSettings $settingsDir }
+        New-Item -ItemType File -Force -Path (Join-Path $AppDir '.portable') | Out-Null   # modo portable
+        Set-Content -Path $verFile -Value $version
+    } finally {
+        Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    Write-Ok "Windows Terminal $version en $AppDir"
+}
+
+function New-ItwShortcut([string]$Path) {
+    $ws = New-Object -ComObject WScript.Shell
+    $lnk = $ws.CreateShortcut($Path)
+    $lnk.TargetPath = $AppExe
+    $lnk.WorkingDirectory = $HOME
+    $lnk.IconLocation = (Join-Path $AppHome 'iterm-w11.ico') + ',0'
+    $lnk.Description = 'iTerm-W11 - iTerm2 + Oh My Zsh para Windows 11'
+    $lnk.Save()
+}
+
 if (-not $SkipTerminal) {
-    Write-Step 'Configurando Windows Terminal como iTerm2'
     if (-not $pwshPath) {
-        Write-Note 'Hace falta PowerShell 7 (pwsh) para editar settings.json. Instálalo y ejecuta windows\configure-terminal.ps1.'
+        Write-Note 'Hace falta PowerShell 7 (pwsh) para escribir la configuración. Instálalo y vuelve a ejecutar.'
     } else {
+        if (-not $SkipPowerShellProfile) {
+            Copy-Item (Join-Path $Root 'windows\powershell-profile.ps1') $PsProfileScript -Force
+        }
         $cfgArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Root 'windows\configure-terminal.ps1'),
-                  '-Distro', $Distro, '-ColorScheme', $ColorScheme)
+                     '-Distro', $Distro, '-ColorScheme', $ColorScheme)
         if ($AllSchemes) { $cfgArgs += '-AllSchemes' }
-        Invoke-Native { & $pwshPath @cfgArgs }
-        if ($LASTEXITCODE -ne 0) { Write-Note 'La configuración de Windows Terminal no terminó bien (revisa el mensaje de arriba).' }
+
+        if ($UseSystemTerminal) {
+            Write-Step 'Configurando el Windows Terminal del sistema como iTerm2'
+            Invoke-Native { & $pwshPath @cfgArgs }
+        } else {
+            Install-ItwApp
+            Copy-Item (Join-Path $Root 'assets\iterm-w11.ico') (Join-Path $AppHome 'iterm-w11.ico') -Force
+            Write-Step 'Configurando la app iTerm-W11'
+            # Hotkey: Alt+º (la tecla a la izquierda del 1), para no chocar con Win+º del Terminal de Windows
+            $cfgArgs += @('-SettingsPath', $AppSettings, '-Standalone', '-HotkeyKeys', 'alt+sc(41)')
+            if (-not $SkipPowerShellProfile) { $cfgArgs += @('-PowerShellProfileScript', $PsProfileScript) }
+            Invoke-Native { & $pwshPath @cfgArgs }
+
+            $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\iTerm-W11.lnk'
+            New-ItwShortcut $startMenu
+            Write-Ok 'Acceso directo en el menú Inicio: iTerm-W11'
+            $desktop = [Environment]::GetFolderPath('Desktop')
+            if (-not $NoDesktopShortcut -and $desktop) {
+                New-ItwShortcut (Join-Path $desktop 'iTerm-W11.lnk')
+                Write-Ok 'Acceso directo en el escritorio: iTerm-W11'
+            }
+        }
+        if ($LASTEXITCODE -ne 0) { Write-Note 'La configuración del terminal no terminó bien (revisa el mensaje de arriba).' }
     }
 }
 
-# --------------------------------------------------------------------------------------------
-# 5. Perfil de PowerShell (pestañas nativas de Windows con un prompt tipo Powerlevel10k)
-# --------------------------------------------------------------------------------------------
-if (-not $SkipPowerShellProfile -and $pwshPath) {
-    Write-Step 'Configurando el perfil de PowerShell 7 (Oh My Posh + PSReadLine)'
-    New-Item -ItemType Directory -Force -Path $ItwHome | Out-Null
-    Copy-Item (Join-Path $Root 'windows\powershell-profile.ps1') (Join-Path $ItwHome 'powershell-profile.ps1') -Force
+# Sólo en modo -UseSystemTerminal: añadir el estilo al perfil de PowerShell 7 del usuario.
+# (En la app independiente el perfil "PowerShell (Oh My Posh)" lo carga por su cuenta.)
+if ($UseSystemTerminal -and -not $SkipPowerShellProfile -and $pwshPath) {
+    Write-Step 'Configurando tu perfil de PowerShell 7 (Oh My Posh + PSReadLine)'
     $profilePath = "$(Invoke-Native { & $pwshPath -NoProfile -Command '$PROFILE.CurrentUserCurrentHost' })".Trim()
     New-Item -ItemType Directory -Force -Path (Split-Path $profilePath) | Out-Null
     $line = '. "$HOME\.iterm-w11\powershell-profile.ps1"  # iTerm-W11'
@@ -219,7 +316,12 @@ if (-not $SkipPowerShellProfile -and $pwshPath) {
 }
 
 Write-Host ''
-Write-Host '  Listo! Abre Windows Terminal (o pulsa Win+` para la Hotkey Window).' -ForegroundColor Green
+if ($UseSystemTerminal) {
+    Write-Host '  Listo! Abre Windows Terminal (o pulsa Win+º para la Hotkey Window).' -ForegroundColor Green
+} else {
+    Write-Host '  Listo! Abre "iTerm-W11" desde el menú Inicio o el escritorio.' -ForegroundColor Green
+    Write-Host '  Con la app abierta, Alt+º (tecla a la izquierda del 1) despliega la Hotkey Window.' -ForegroundColor Green
+}
 Write-Host '  La primera vez, Powerlevel10k lanzará su asistente de configuración (p10k configure).' -ForegroundColor Green
 Write-Host '  Dentro de zsh, escribe "itw help" para ver las utilidades estilo iTerm2.' -ForegroundColor Green
 Write-Host ''

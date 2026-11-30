@@ -4,8 +4,12 @@ El combo clásico de macOS (**iTerm2 + Oh My Zsh + Powerlevel10k**) recreado en 
 **Windows Terminal + WSL2 + zsh**, configurado para que se sienta como iTerm2 y con las
 **utilidades de iTerm2** (`imgcat`, `it2copy`, `it2dl`, `it2ul`, …) reescritas para Windows.
 
+**Es una app aparte**, como iTerm2 en el Mac: el Terminal de Windows sigue ahí, intacto, y
+**iTerm-W11** aparece en el menú Inicio con su propio icono y su propia configuración
+(por dentro es una copia portable del Windows Terminal oficial de Microsoft).
+
 ```
-Windows Terminal  ──►  WSL2 (Ubuntu)  ──►  zsh + Oh My Zsh + Powerlevel10k + plugins
+App iTerm-W11     ──►  WSL2 (Ubuntu)  ──►  zsh + Oh My Zsh + Powerlevel10k + plugins
    ▲ Hotkey Window, paneles, broadcast,        ▲ autosuggestions, syntax-highlighting,
      marcas, temas de iTerm2, Sixel              fzf, zoxide, imgcat, it2copy, it2dl...
 ```
@@ -18,7 +22,7 @@ En **PowerShell** (no hace falta abrirlo como administrador; pedirá permiso só
 irm https://raw.githubusercontent.com/mfontenlamiro/iTerm-W11/HEAD/bootstrap.ps1 | iex
 ```
 
-No necesitas tener Git instalado (el instalador lo instala). Si ya tienes Git, también puedes clonar el repositorio:
+No necesitas tener Git instalado. Si ya lo tienes, también puedes clonar el repositorio:
 
 ```powershell
 git clone https://github.com/mfontenlamiro/iTerm-W11.git
@@ -28,13 +32,14 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 Qué pasará:
 
-1. Instala con `winget`: Windows Terminal, PowerShell 7, Git, Oh My Posh, fzf, zoxide.
+1. Instala con `winget`: PowerShell 7, Oh My Posh, fzf, zoxide.
 2. Instala la fuente **MesloLGS NF** (la de Powerlevel10k).
 3. Instala **WSL2 + Ubuntu**. La primera vez te pide crear usuario/contraseña de Linux → luego escribe `exit`.
    *Si Windows pide reiniciar, reinicia y vuelve a ejecutar `install.ps1`; se salta lo que ya está hecho.*
 4. Dentro de Ubuntu: zsh, Oh My Zsh, Powerlevel10k, plugins y utilidades (te pedirá tu contraseña de Linux para `sudo`).
-5. Configura Windows Terminal (guarda antes una copia de tu `settings.json`).
-6. Abre Windows Terminal → se lanzará el asistente de **Powerlevel10k** (`p10k configure`), igual que en el Mac.
+5. Instala la **app iTerm-W11** en `%LOCALAPPDATA%\Programs\iTerm-W11` con accesos directos en el menú Inicio y el escritorio.
+   **No toca** el Terminal de Windows ni tu perfil de PowerShell.
+6. Abre **iTerm-W11** → se lanzará el asistente de **Powerlevel10k** (`p10k configure`), igual que en el Mac.
 
 ### Opciones
 
@@ -43,9 +48,12 @@ Qué pasará:
 | `-ColorScheme 'Dracula'` | Esquema por defecto. Incluidos: `iTerm2 Default`, `Dracula`, `Tokyo Night`, `Catppuccin Mocha` (+ los de Windows Terminal) |
 | `-AllSchemes` | Descarga e instala los **~450 esquemas** de [iTerm2-Color-Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes) |
 | `-Distro 'Ubuntu-24.04'` | Otra distro de WSL (`wsl --list --online`) |
+| `-UseSystemTerminal` | En vez de instalar la app aparte, configura el Windows Terminal de Windows (y añade el estilo a tu perfil de PowerShell) |
+| `-NoDesktopShortcut` | Sin acceso directo en el escritorio |
 | `-SkipPackages` `-SkipFonts` `-SkipWSL` `-SkipTerminal` `-SkipPowerShellProfile` | Saltar pasos |
 
-Requisitos: Windows 11, **Windows Terminal 1.22 o superior** (para Sixel y Broadcast Input; se actualiza desde Microsoft Store).
+Requisitos: Windows 11. La app trae la última versión de Windows Terminal (1.22+, necesaria para Sixel y Broadcast Input).
+**Para actualizar la app**, ciérrala y vuelve a ejecutar el instalador: descarga la versión nueva y conserva tu configuración.
 
 ---
 
@@ -53,7 +61,7 @@ Requisitos: Windows 11, **Windows Terminal 1.22 o superior** (para Sixel y Broad
 
 | iTerm2 (macOS) | iTerm-W11 (Windows 11) | Cómo |
 |---|---|---|
-| **Hotkey Window** (terminal desplegable) | ✅ Modo Quake | `Win` + `` ` `` |
+| **Hotkey Window** (terminal desplegable) | ✅ Modo Quake (con la app abierta, como iTerm2) | `Alt` + `º` (tecla a la izquierda del 1) |
 | **Split Panes** | ✅ Paneles que heredan el directorio | `Ctrl+Alt+D` / `Ctrl+Alt+Shift+D` |
 | Maximizar panel | ✅ Zoom de panel | `Ctrl+Shift+Enter` |
 | Navegar paneles | ✅ | `Alt+←↑→↓`, `Ctrl+Alt+[` / `]` |
@@ -116,7 +124,7 @@ Además `eza` (un `ls` con iconos) y `bat` (un `cat` con colores), si tu Ubuntu 
 
 ### Pestañas de PowerShell
 
-Para las pestañas nativas de Windows se configura PowerShell 7 con el mismo estilo: **Oh My Posh** con el tema
+En el menú ▾ de la app hay un perfil **PowerShell (Oh My Posh)**: PowerShell 7 con el mismo estilo: **Oh My Posh** con el tema
 `powerlevel10k_rainbow`, autosugerencias del historial (PSReadLine), `z` (zoxide), `Ctrl+R` con fzf y los alias
 `open` / `pbcopy` / `pbpaste`. Escribe `zsh` para saltar a WSL.
 
@@ -127,24 +135,25 @@ Para las pestañas nativas de Windows se configura PowerShell 7 con el mismo est
 - **Prompt:** `p10k configure`
 - **Tus alias/variables de zsh:** `~/.zshrc.local` (el `~/.zshrc` se regenera al reinstalar)
 - **Notificaciones de comandos largos:** `export ITW_NOTIFY_AFTER=60` (segundos; `0` las desactiva) en `~/.zshrc.local`
-- **Cambiar de esquema:** `pwsh .\windows\configure-terminal.ps1 -ColorScheme 'Tokyo Night'`
+- **Cambiar de esquema:** vuelve a ejecutar el instalador con `-ColorScheme 'Tokyo Night'`, o elige uno en Configuración → Perfiles → Apariencia
 - **Traer tu tema del Mac:** en iTerm2 → *Settings › Profiles › Colors › Color Presets… › Export*, y luego:
   ```powershell
   pwsh .\windows\convert-itermcolors.ps1 '.\MiTema.itermcolors'
-  pwsh .\windows\configure-terminal.ps1 -ColorScheme 'MiTema'
+  .\install.ps1 -ColorScheme 'MiTema' -SkipWSL
   ```
-- **Atajos:** Windows Terminal → Configuración → Acciones (los de iTerm-W11 empiezan por `User.itw.`).
+- **Atajos:** en la app, Configuración (`Ctrl+,`) → Acciones (los de iTerm-W11 empiezan por `User.itw.`).
 
 ## Estructura
 
 ```
 install.ps1                     instalador principal (Windows PowerShell 5.1+)
 bootstrap.ps1                   instalación en una línea
-windows/configure-terminal.ps1  fusiona la config "tipo iTerm2" en settings.json de Windows Terminal
+windows/configure-terminal.ps1  escribe la config "tipo iTerm2" (en la app, o en el Terminal de Windows con -UseSystemTerminal)
 windows/powershell-profile.ps1  perfil de PowerShell 7
 windows/convert-itermcolors.ps1 .itermcolors → esquema de Windows Terminal
 windows/uninstall.ps1           deshace la configuración
 schemes/                        esquemas de color incluidos
+assets/                         icono de la app
 wsl/setup-zsh.sh                instala zsh + Oh My Zsh + P10k + plugins en WSL
 wsl/zshrc                       ~/.zshrc
 wsl/zsh/iterm-w11.zsh           Shell Integration con Windows Terminal + hábitos de macOS
@@ -155,8 +164,9 @@ layouts/                        ejemplo de "Window Arrangement"
 
 ## Problemas frecuentes
 
-- **Se ven cuadrados en vez de iconos** → la fuente del perfil debe ser `MesloLGS NF`. Cierra y abre Windows Terminal tras instalarla.
-- **`imgcat` muestra bloques en vez de la foto** → actualiza Windows Terminal a 1.22+ (Sixel).
+- **Se ven cuadrados en vez de iconos** → la fuente del perfil debe ser `MesloLGS NF`. Cierra y abre la app tras instalarla.
+- **`imgcat` muestra bloques en vez de la foto** → actualiza la app (cierra y vuelve a ejecutar el instalador).
+- **La Hotkey Window no aparece** → la app tiene que estar abierta (igual que iTerm2 en el Mac).
 - **`wsl --install` falla o no arranca Ubuntu** → activa la virtualización en la BIOS, reinicia y vuelve a ejecutar el instalador.
 - **`$'\r': command not found`** → el repo se clonó con finales de línea CRLF; vuelve a clonar con `git clone -c core.autocrlf=false …` (el instalador ya intenta corregirlo).
 - **Algo raro** → `itw doctor` dentro de zsh.
@@ -167,7 +177,8 @@ layouts/                        ejemplo de "Window Arrangement"
 powershell -ExecutionPolicy Bypass -File .\windows\uninstall.ps1
 ```
 
-Restaura tu `settings.json` original, limpia el perfil de PowerShell y tu `.zshrc` anterior. No desinstala apps ni WSL.
+Borra la app iTerm-W11 y sus accesos directos y restaura tu `.zshrc` anterior. No desinstala PowerShell 7 ni WSL/Ubuntu
+(para borrar Ubuntu: `wsl --unregister Ubuntu`).
 
 ---
 
