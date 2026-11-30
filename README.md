@@ -81,7 +81,7 @@ Requisitos: Windows 11. La app trae la última versión de Windows Terminal (1.2
 | **Badges** | ≈ Título de pestaña | `it2title "texto"` |
 | Notificaciones / alertas al terminar | ✅ Notificación de Windows + parpadeo de la barra de tareas al terminar un comando de más de 30 s | automático, `it2notify` |
 | **Profiles** | ✅ Perfiles de Windows Terminal | menú ▾ |
-| Perfiles SSH / *Open Profiles* (`⌘O`) | ✅ Agenda de máquinas con iconos en el menú ▾ | `maquinas`, `Ctrl+Shift+O` |
+| Perfiles SSH / *Open Profiles* (`⌘O`) | ✅ Conexión rápida (IP/usuario/contraseña) + agenda con iconos en el menú ▾ | `Ctrl+Shift+O`, `maquinas` |
 | **Dynamic Profiles** | ✅ JSON Fragments | [`fragments/`](fragments/) |
 | **Color Presets / importar `.itermcolors`** | ✅ Conversor incluido | `windows\convert-itermcolors.ps1` |
 | **Window Arrangements** | ✅ Restaura ventanas y paneles al abrir + layouts por línea de comandos | [`layouts/dev.cmd`](layouts/dev.cmd) |
@@ -118,7 +118,13 @@ Requisitos: Windows 11. La app trae la última versión de Windows Terminal (1.2
 
 ### Máquinas SSH (agenda de conexiones)
 
-Guarda tus servidores con un nombre, una descripción, un **icono** y un color de pestaña, y conéctate sin teclear:
+**Conexión rápida (`Ctrl+Shift+O`, o menú ▾ → 🔌 Máquinas SSH → ⚡ Conexión rápida…):** se abre un formulario con
+**IP, usuario, contraseña y puerto**; Enter y estás dentro. Si rellenas **"Guardar como"**, la máquina queda en tu agenda
+y se instala tu clave SSH automáticamente: la próxima vez, un clic en el menú y entras **sin contraseña**.
+Si la contraseña o la IP están mal, te avisa y vuelve al formulario con los datos ya puestos.
+La contraseña nunca se guarda en disco (se usa una vez, con `sshpass`).
+
+También puedes guardar tus servidores con un nombre, una descripción, un **icono** y un color de pestaña:
 
 ```bash
 maquinas nueva            # te pregunta nombre, IP, usuario, puerto, icono y color
@@ -131,7 +137,7 @@ maquinas editar raspberry · maquinas borrar raspberry
 
 - En la app, el menú **▾ → 🔌 Máquinas SSH** muestra cada máquina con su icono: un clic abre una pestaña ya conectada
   (con su color, p. ej. rojo para producción).
-- **`Ctrl+Shift+O`** (como `⌘O` de iTerm2) abre el buscador.
+- **`Ctrl+Shift+O`** (como `⌘O` de iTerm2) abre la Conexión rápida. `maquinas` (en zsh) abre un buscador de las guardadas.
 - También quedan en `~/.ssh/config`, así que `ssh raspberry`, `scp archivo raspberry:` y el autocompletado funcionan.
 
 ### Oh My Zsh: plugins incluidos

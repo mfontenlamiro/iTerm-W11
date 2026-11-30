@@ -54,7 +54,8 @@ iTerm-W11 · utilidades estilo iTerm2 (menú "iTerm2 > Utilities")
   it2check             ¿Estoy en Windows Terminal?
   open ruta|url        Abre con la app de Windows (como `open` de macOS)
 
-  maquinas             Agenda SSH: buscar y conectar (también Ctrl+Shift+O en la app)
+  maquinas rapida      Conexión rápida: formulario IP/usuario/contraseña (Ctrl+Shift+O en la app)
+  maquinas             Agenda SSH: buscar y conectar a las guardadas
   maquinas nueva       Guardar una máquina (nombre, IP, usuario, icono, color)
   maquinas lista       Ver las máquinas guardadas  ·  maquinas ayuda: más opciones
 
