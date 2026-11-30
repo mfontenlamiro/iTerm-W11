@@ -15,10 +15,10 @@ Windows Terminal  ──►  WSL2 (Ubuntu)  ──►  zsh + Oh My Zsh + Powerle
 En **PowerShell** (no hace falta abrirlo como administrador; pedirá permiso sólo para instalar WSL):
 
 ```powershell
-irm https://raw.githubusercontent.com/mfontenlamiro/iTerm-W11/main/bootstrap.ps1 | iex
+irm https://raw.githubusercontent.com/mfontenlamiro/iTerm-W11/HEAD/bootstrap.ps1 | iex
 ```
 
-O clonando el repositorio:
+No necesitas tener Git instalado (el instalador lo instala). Si ya tienes Git, también puedes clonar el repositorio:
 
 ```powershell
 git clone https://github.com/mfontenlamiro/iTerm-W11.git

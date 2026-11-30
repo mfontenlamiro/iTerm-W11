@@ -1,11 +1,13 @@
 ﻿# iTerm-W11 — instalación en una línea:
-#   irm https://raw.githubusercontent.com/mfontenlamiro/iTerm-W11/main/bootstrap.ps1 | iex
+#   irm https://raw.githubusercontent.com/mfontenlamiro/iTerm-W11/HEAD/bootstrap.ps1 | iex
+# No necesita git: descarga el repositorio como .zip (rama por defecto, o $env:ITW_BRANCH).
 $ErrorActionPreference = 'Stop'
-$branch = if ($env:ITW_BRANCH) { $env:ITW_BRANCH } else { 'main' }
+$ref = if ($env:ITW_BRANCH) { "refs/heads/$env:ITW_BRANCH" } else { 'HEAD' }
 $dest = Join-Path $HOME '.iterm-w11\repo'
 $zip = Join-Path $env:TEMP 'iterm-w11.zip'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-Invoke-WebRequest -UseBasicParsing "https://github.com/mfontenlamiro/iTerm-W11/archive/refs/heads/$branch.zip" -OutFile $zip
+Write-Host 'Descargando iTerm-W11...' -ForegroundColor Cyan
+Invoke-WebRequest -UseBasicParsing "https://github.com/mfontenlamiro/iTerm-W11/archive/$ref.zip" -OutFile $zip
 Remove-Item $dest -Recurse -Force -ErrorAction SilentlyContinue
 $tmp = Join-Path $env:TEMP ('iterm-w11-' + [guid]::NewGuid())
 Expand-Archive $zip -DestinationPath $tmp
