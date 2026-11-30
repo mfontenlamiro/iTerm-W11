@@ -24,6 +24,8 @@ if [[ $ZSH_THEME == powerlevel10k/* ]]; then
   # los prompts completos (con la parte derecha: ✔, hora...) se descolocan; así no.
   # Para desactivarlo: `typeset -g POWERLEVEL9K_TRANSIENT_PROMPT=off` en ~/.zshrc.local
   typeset -g POWERLEVEL9K_TRANSIENT_PROMPT=always
+  # Your prompt colors (`itw prompt color ...`), on top of the style in ~/.p10k.zsh
+  [[ -f $ITW_HOME/prompt-colors.zsh ]] && source $ITW_HOME/prompt-colors.zsh
   (( $+functions[p10k] )) && p10k reload 2>/dev/null
 else
   _itw_mark_precmd()  { local ret=$?; [[ -n $_itw_in_cmd ]] && printf '\e]133;D;%s\a' "$ret"; unset _itw_in_cmd; printf '\e]133;A\a'; }

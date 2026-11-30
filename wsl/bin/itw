@@ -32,10 +32,49 @@ case ${1:-help} in
     # Powerlevel10k styles: lean, classic, rainbow, pure (same as the `p10k configure` wizard with default answers)
     style=${2:-}
     cfg=${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/powerlevel10k/config
+    colors_file=$HOME/.iterm-w11/prompt-colors.zsh
     case $style in
+      colors|palette)
+        # the 256 colors with their numbers (use them with: itw prompt color SEGMENT NUMBER)
+        for i in {0..255}; do
+          fg=255; (( (i>=7 && i<=15 && i!=8) || (i>=226) || (i>=46 && i<=51) || (i>=82 && i<=87) || (i>=118 && i<=123) || (i>=154 && i<=159) || (i>=190 && i<=195) )) && fg=232
+          printf '\e[48;5;%dm\e[38;5;%dm %3d \e[0m' "$i" "$fg" "$i"
+          (( i == 15 || (i > 15 && (i - 15) % 12 == 0) )) && echo
+        done
+        echo; echo "Example: itw prompt color dir 31      (segments: os dir git git-modified time user ok error)"
+        exit 0 ;;
+      color)
+        seg=${3:-}; bg=${4:-}; fg=${5:-}
+        if [[ $seg == reset ]]; then rm -f "$colors_file"; echo "✔ Prompt colors back to the style's defaults. Open a new tab (or: exec zsh)"; exit 0; fi
+        case $seg in
+          os) vars=(OS_ICON) ;;           dir) vars=(DIR) ;;
+          git) vars=(VCS_CLEAN VCS_UNTRACKED) ;;  git-modified) vars=(VCS_MODIFIED) ;;
+          time) vars=(TIME) ;;            user) vars=(CONTEXT) ;;
+          ok) vars=(STATUS_OK) ;;         error) vars=(STATUS_ERROR) ;;
+          *) echo "Usage: itw prompt color SEGMENT BACKGROUND [TEXT]    ·    itw prompt color reset"
+             echo "  SEGMENT: os dir git git-modified time user ok error"
+             echo "  BACKGROUND / TEXT: a color number 0-255 (see: itw prompt colors)"
+             echo "  e.g.  itw prompt color dir 31        itw prompt color dir 24 255"; exit 1 ;;
+        esac
+        [[ $bg =~ ^([0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-5])$ ]] || { echo "BACKGROUND must be a number 0-255 (see: itw prompt colors)"; exit 1; }
+        [[ -z $fg || $fg =~ ^([0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-5])$ ]] || { echo "TEXT must be a number 0-255"; exit 1; }
+        touch "$colors_file"
+        for v in "${vars[@]}"; do
+          sed -i "/POWERLEVEL9K_${v}_BACKGROUND=/d" "$colors_file"
+          echo "typeset -g POWERLEVEL9K_${v}_BACKGROUND=$bg" >> "$colors_file"
+          if [[ -n $fg ]]; then
+            sed -i "/POWERLEVEL9K_${v}_FOREGROUND=/d" "$colors_file"
+            echo "typeset -g POWERLEVEL9K_${v}_FOREGROUND=$fg" >> "$colors_file"
+          fi
+        done
+        printf '✔ %s: background \e[48;5;%dm    \e[0m %d%s. Open a new tab (or: exec zsh)\n' "$seg" "$bg" "$bg" "${fg:+, text $fg}"
+        exit 0 ;;
       lean|classic|rainbow|pure) ;;
       wizard|configure) exec zsh -ic 'p10k configure' ;;
       *) echo "Usage: itw prompt rainbow|classic|lean|pure|wizard"
+         echo "       itw prompt colors                       show the 256 colors"
+         echo "       itw prompt color SEGMENT BG [TEXT]      e.g. itw prompt color dir 31"
+         echo "       itw prompt color reset"
          echo "  (wizard = answer the Powerlevel10k questions to fine-tune the style)"; exit 1 ;;
     esac
     [[ -f $cfg/p10k-$style.zsh ]] || { echo "Powerlevel10k not found ($cfg). Run: itw update"; exit 1; }
@@ -85,6 +124,7 @@ iTerm-W11 · iTerm2-style utilities (like iTerm2 > Utilities)
   itw update           Update iTerm-W11, Oh My Zsh, Powerlevel10k, plugins and Ubuntu
   itw doctor           Check that everything is installed correctly
   itw prompt rainbow   Prompt style: rainbow · classic · lean · pure · wizard
+  itw prompt colors    Show the 256 colors · itw prompt color dir 31 = folder color
 H
     ;;
 esac
