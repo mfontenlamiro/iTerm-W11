@@ -1,4 +1,4 @@
-﻿# iTerm-W11 — instalación en una línea:
+# iTerm-W11 - instalacion en una linea:
 #   irm https://raw.githubusercontent.com/mfontenlamiro/iTerm-W11/HEAD/bootstrap.ps1 | iex
 # No necesita git: descarga el repositorio como .zip (rama por defecto, o $env:ITW_BRANCH).
 $ErrorActionPreference = 'Stop'
