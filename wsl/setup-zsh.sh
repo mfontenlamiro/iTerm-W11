@@ -66,8 +66,8 @@ if command -v fzf >/dev/null && ! fzf --zsh >/dev/null 2>&1 && [[ ! -f /usr/shar
   v=$(fzf --version | awk '{print $1}')
   mkdir -p "$ITW/fzf"
   for f in key-bindings.zsh completion.zsh; do
-    curl -fsSL "https://raw.githubusercontent.com/junegunn/fzf/v$v/shell/$f" -o "$ITW/fzf/$f" \
-      || curl -fsSL "https://raw.githubusercontent.com/junegunn/fzf/$v/shell/$f" -o "$ITW/fzf/$f" || true
+    curl -fsL "https://raw.githubusercontent.com/junegunn/fzf/$v/shell/$f" -o "$ITW/fzf/$f" \
+      || curl -fsL "https://raw.githubusercontent.com/junegunn/fzf/v$v/shell/$f" -o "$ITW/fzf/$f" || true
   done
   ok "atajos de fzf $v"
 fi
