@@ -76,9 +76,9 @@ fi
 log "Utilidades estilo iTerm2 y configuración"
 mkdir -p "$ITW/bin" "$ITW/lib" "$ITW/zsh"
 copy_lf() { sed 's/\r$//' "$1" > "$2"; }   # por si el repo llegó con CRLF
-for f in "$REPO"/wsl/bin/*;  do copy_lf "$f" "$ITW/bin/$(basename "$f")"; chmod +x "$ITW/bin/$(basename "$f")"; done
-for f in "$REPO"/wsl/lib/*;  do copy_lf "$f" "$ITW/lib/$(basename "$f")"; done
-for f in "$REPO"/wsl/zsh/*;  do copy_lf "$f" "$ITW/zsh/$(basename "$f")"; done
+for f in "$REPO"/wsl/bin/*;  do [[ -f $f ]] || continue; copy_lf "$f" "$ITW/bin/$(basename "$f")"; chmod +x "$ITW/bin/$(basename "$f")"; done
+for f in "$REPO"/wsl/lib/*;  do [[ -f $f ]] || continue; copy_lf "$f" "$ITW/lib/$(basename "$f")"; done
+for f in "$REPO"/wsl/zsh/*;  do [[ -f $f ]] || continue; copy_lf "$f" "$ITW/zsh/$(basename "$f")"; done
 ok "$(ls "$ITW/bin" | tr '\n' ' ')"
 
 if (( HAD_ZSHRC )) && ! grep -q 'iTerm-W11' "$HOME/.zshrc"; then

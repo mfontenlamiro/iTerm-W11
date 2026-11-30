@@ -8,7 +8,7 @@ case ${1:-help} in
     if curl -fsSL "https://github.com/mfontenlamiro/iTerm-W11/archive/${ITW_BRANCH:-HEAD}.tar.gz" | tar xz -C "$tmp" --strip-components=1; then
       for d in bin lib zsh; do
         mkdir -p "$itw/$d"
-        for f in "$tmp"/wsl/$d/*; do sed 's/\r$//' "$f" > "$itw/$d/${f##*/}.new" && mv "$itw/$d/${f##*/}.new" "$itw/$d/${f##*/}"; done
+        for f in "$tmp"/wsl/$d/*; do [[ -f $f ]] || continue; sed 's/\r$//' "$f" > "$itw/$d/${f##*/}.new" && mv "$itw/$d/${f##*/}.new" "$itw/$d/${f##*/}"; done
       done
       chmod +x "$itw"/bin/*
       sed 's/\r$//' "$tmp/wsl/zshrc" > "$HOME/.zshrc"
