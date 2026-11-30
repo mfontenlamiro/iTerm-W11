@@ -23,8 +23,10 @@ function ConvertTo-Hex($dict) {
     $c = @{ r = 0.0; g = 0.0; b = 0.0 }
     $nodes = @($dict.ChildNodes | Where-Object { $_.NodeType -eq 'Element' })
     for ($i = 0; $i -lt $nodes.Count - 1; $i += 2) {
+        $k = $nodes[$i].InnerText
+        if ($k -notin 'Red Component', 'Green Component', 'Blue Component') { continue }   # p. ej. "Color Space: sRGB"
         $v = [double]::Parse($nodes[$i + 1].InnerText, $inv)
-        switch ($nodes[$i].InnerText) {
+        switch ($k) {
             'Red Component'   { $c.r = $v }
             'Green Component' { $c.g = $v }
             'Blue Component'  { $c.b = $v }

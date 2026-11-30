@@ -20,7 +20,11 @@ plugins=(
   web-search           # google <texto>, ddg <texto>...
   zsh-autosuggestions
 )
-(( $+commands[fzf] ))    && plugins+=(fzf)       # Ctrl+R historial, Ctrl+T archivos, Alt+C directorios
+# fzf: Ctrl+R historial, Ctrl+T archivos, Alt+C directorios
+if (( $+commands[fzf] )); then
+  if fzf --zsh &>/dev/null || [[ -f /usr/share/doc/fzf/examples/key-bindings.zsh ]]; then plugins+=(fzf)
+  else _itw_fzf_fallback=1; fi
+fi
 (( $+commands[zoxide] )) && plugins+=(zoxide)    # z <dir> salta a directorios frecuentes
 (( $+commands[tmux] ))   && plugins+=(tmux)
 plugins+=(zsh-syntax-highlighting history-substring-search)   # este orden importa
@@ -28,6 +32,12 @@ plugins+=(zsh-syntax-highlighting history-substring-search)   # este orden impor
 fpath+=("${ZSH_CUSTOM:-$ZSH/custom}/plugins/zsh-completions/src")
 
 source "$ZSH/oh-my-zsh.sh"
+
+# fzf sin plugin (Ubuntu minimizado): atajos descargados por el instalador
+if (( ${_itw_fzf_fallback:-0} )); then
+  for f in ~/.iterm-w11/fzf/{completion,key-bindings}.zsh(N); do source $f; done
+  unset _itw_fzf_fallback
+fi
 
 # Powerlevel10k: ejecuta `p10k configure` para cambiar el estilo.
 [[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh

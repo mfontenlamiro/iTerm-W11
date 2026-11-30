@@ -17,14 +17,17 @@ SUDO=""
 USER="${USER:-$(id -un)}"
 if [[ $EUID -ne 0 ]]; then SUDO="sudo"; $SUDO -v; fi
 
+# ¿Tenía el usuario su propio .zshrc? (el instalador de Oh My Zsh crea uno si no existe)
+HAD_ZSHRC=0; [[ -f "$HOME/.zshrc" ]] && HAD_ZSHRC=1
+
 # ------------------------------------------------------------------ paquetes
 log "Instalando paquetes de Linux"
 if ! command -v apt-get >/dev/null; then
   note "Esta distro no usa apt. Instala a mano: zsh git curl fzf zoxide bat eza chafa tmux; y vuelve a ejecutar."
   command -v zsh >/dev/null && command -v git >/dev/null && command -v curl >/dev/null || exit 1
 else
-  apt_install() { $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$@"; }
-  $SUDO apt-get update -qq
+  apt_install() { $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@"; }
+  $SUDO apt-get update -qq || note "apt-get update dio errores; continúo con lo que haya"
   apt_install zsh git curl ca-certificates unzip >/dev/null
   ok "zsh git curl"
   # Opcionales: si alguno no existe en tu versión de Ubuntu, se salta.
@@ -57,6 +60,18 @@ clone_or_update https://github.com/zsh-users/zsh-autosuggestions.git      "$CUST
 clone_or_update https://github.com/zsh-users/zsh-syntax-highlighting.git  "$CUSTOM/plugins/zsh-syntax-highlighting"
 clone_or_update https://github.com/zsh-users/zsh-completions.git          "$CUSTOM/plugins/zsh-completions"
 
+# fzf: atajos Ctrl+R / Ctrl+T / Alt+C. Las versiones nuevas los traen (`fzf --zsh`); en Ubuntu
+# están en /usr/share/doc, que las imágenes "minimizadas" borran. Si faltan, los descargamos.
+if command -v fzf >/dev/null && ! fzf --zsh >/dev/null 2>&1 && [[ ! -f /usr/share/doc/fzf/examples/key-bindings.zsh ]]; then
+  v=$(fzf --version | awk '{print $1}')
+  mkdir -p "$ITW/fzf"
+  for f in key-bindings.zsh completion.zsh; do
+    curl -fsSL "https://raw.githubusercontent.com/junegunn/fzf/v$v/shell/$f" -o "$ITW/fzf/$f" \
+      || curl -fsSL "https://raw.githubusercontent.com/junegunn/fzf/$v/shell/$f" -o "$ITW/fzf/$f" || true
+  done
+  ok "atajos de fzf $v"
+fi
+
 # ------------------------------------------------------------------ archivos de iTerm-W11
 log "Utilidades estilo iTerm2 y configuración"
 mkdir -p "$ITW/bin" "$ITW/lib" "$ITW/zsh"
@@ -66,7 +81,7 @@ for f in "$REPO"/wsl/lib/*;  do copy_lf "$f" "$ITW/lib/$(basename "$f")"; done
 for f in "$REPO"/wsl/zsh/*;  do copy_lf "$f" "$ITW/zsh/$(basename "$f")"; done
 ok "$(ls "$ITW/bin" | tr '\n' ' ')"
 
-if [[ -f "$HOME/.zshrc" ]] && ! grep -q 'iTerm-W11' "$HOME/.zshrc"; then
+if (( HAD_ZSHRC )) && ! grep -q 'iTerm-W11' "$HOME/.zshrc"; then
   backup="$HOME/.zshrc.pre-iterm-w11-$(date +%Y%m%d-%H%M%S)"
   cp "$HOME/.zshrc" "$backup"
   note "tu .zshrc anterior está en $backup (puedes pasar tus cosas a ~/.zshrc.local)"

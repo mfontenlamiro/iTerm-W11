@@ -129,7 +129,9 @@ function Merge-Actions($Settings) {
 
 # ---------------------------------------------------------------- perfiles
 function Merge-Profiles($Settings, [string]$SchemeName) {
-    $profiles = Get-Prop $Settings 'profiles'
+    # Ojo: no usar Get-Prop aquí; PowerShell "desenrolla" los arrays de un solo elemento al devolverlos.
+    $profiles = $null
+    if ($Settings.PSObject.Properties['profiles']) { $profiles = $Settings.PSObject.Properties['profiles'].Value }
     if ($null -eq $profiles) {
         $profiles = [pscustomobject]@{ defaults = [pscustomobject]@{}; list = @() }
     } elseif ($profiles -is [array]) {
@@ -168,6 +170,10 @@ function Merge-Profiles($Settings, [string]$SchemeName) {
         hidden               = $false
     }
     $list = @(Get-Prop $profiles 'list' | Where-Object { $_ -and (Get-Prop $_ 'guid') -ne $ProfileGuid })
+    # Ocultar el perfil automático de esa distro para no ver "Ubuntu" dos veces
+    foreach ($p in $list) {
+        if ((Get-Prop $p 'source') -eq 'Windows.Terminal.Wsl' -and (Get-Prop $p 'name') -eq $Distro) { Set-Prop $p 'hidden' $true }
+    }
     Set-Prop $profiles 'list' (@($zshProfile) + $list)
     Set-Prop $Settings 'defaultProfile' $ProfileGuid
 }
@@ -200,7 +206,9 @@ foreach ($path in $paths) {
     if ([string]::IsNullOrWhiteSpace($raw)) {
         $settings = [pscustomobject]@{ '$schema' = 'https://aka.ms/terminal-profiles-schema' }
     } else {
-        Copy-Item $path "$path.itw-backup-$(Get-Date -Format yyyyMMdd-HHmmss)"
+        # Copia original (sólo la primera vez: es la que restaura uninstall.ps1) + copia de cada ejecución
+        if (-not (Test-Path "$path.itw-original")) { Copy-Item $path "$path.itw-original" }
+        Copy-Item $path "$path.itw-backup-$(Get-Date -Format yyyyMMdd-HHmmss-fff)"
         $settings = $raw | ConvertFrom-Json
     }
 

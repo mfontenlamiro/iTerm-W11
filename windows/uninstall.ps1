@@ -12,8 +12,15 @@ $env:WSL_UTF8 = '1'
 Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Packages') -Directory -Filter 'Microsoft.WindowsTerminal*_8wekyb3d8bbwe' -ErrorAction SilentlyContinue |
     ForEach-Object { Join-Path $_.FullName 'LocalState' } |
     ForEach-Object {
-        $last = Get-ChildItem $_ -Filter 'settings.json.itw-backup-*' -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -First 1
-        if ($last) { Copy-Item $last.FullName (Join-Path $_ 'settings.json') -Force; Write-Host "[ok] restaurado $($last.Name)" }
+        $orig = Join-Path $_ 'settings.json.itw-original'
+        if (-not (Test-Path $orig)) {
+            $orig = Get-ChildItem $_ -Filter 'settings.json.itw-backup-*' -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -First 1 -ExpandProperty FullName
+        }
+        if ($orig) {
+            Copy-Item $orig (Join-Path $_ 'settings.json') -Force
+            Remove-Item (Join-Path $_ 'settings.json.itw-original') -ErrorAction SilentlyContinue
+            Write-Host "[ok] Windows Terminal restaurado ($(Split-Path $orig -Leaf))"
+        }
     }
 
 foreach ($p in @("$HOME\Documents\PowerShell\Microsoft.PowerShell_profile.ps1")) {
