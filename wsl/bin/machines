@@ -18,7 +18,7 @@ machines — iTerm-W11 SSH bookmarks (like iTerm2's Profiles for SSH).
 In the iTerm-W11 app: ▾ menu → "SSH Machines" (each machine with its icon),
 Ctrl+Shift+O = Quick connect. Machines are also in ~/.ssh/config: `ssh NAME` works.
 """
-import getpass, json, os, re, shutil, subprocess, sys, time, uuid
+import errno, fcntl, getpass, json, os, pty, re, select, shutil, signal, struct, subprocess, sys, termios, time, tty, uuid
 
 HOME = os.path.expanduser('~')
 ITW = os.path.join(HOME, '.iterm-w11')
@@ -541,9 +541,107 @@ def pick(items):
     return items[int(v) - 1] if v.isdigit() and 1 <= int(v) <= len(items) else None
 
 
+def set_title(title):
+    """Tab title (OSC 0). The remote shell may change it later if its prompt sets one."""
+    seq = f'\033]0;{title}\007'
+    try:
+        with open('/dev/tty', 'w') as t:
+            t.write(seq)
+    except OSError:                       # no controlling terminal: use stdout if it is a terminal
+        if sys.stdout.isatty():
+            sys.stdout.write(seq); sys.stdout.flush()
+
+
+class TitleFilter:
+    """Removes 'set window/tab title' sequences (OSC 0/1/2) from a byte stream; everything else passes."""
+    def __init__(self):
+        self.pending = b''
+
+    def feed(self, data):
+        data = self.pending + data
+        self.pending = b''
+        out = bytearray()
+        i, n = 0, len(data)
+        while i < n:
+            j = data.find(b'\x1b]', i)
+            if j < 0:
+                if data.endswith(b'\x1b'):          # a sequence may start in the next chunk
+                    out += data[i:-1]; self.pending = b'\x1b'
+                else:
+                    out += data[i:]
+                break
+            out += data[i:j]
+            if j + 2 >= n:                         # "ESC ]" at the very end: wait for more
+                self.pending = data[j:]; break
+            if data[j + 2:j + 3] not in (b'0', b'1', b'2') or data[j + 3:j + 4] not in (b';', b''):
+                out += data[j:j + 2]; i = j + 2; continue    # another OSC (clipboard, cwd...): keep it
+            end_bel, end_st = data.find(b'\x07', j), data.find(b'\x1b\\', j)
+            ends = [e for e in (end_bel, end_st) if e >= 0]
+            if not ends:
+                if n - j > 4096:                   # not a real title sequence: give up filtering it
+                    out += data[j:]; break
+                self.pending = data[j:]; break
+            e = min(ends)
+            i = e + (1 if e == end_bel else 2)
+        return bytes(out)
+
+
+def run_keeping_title(cmd, title, env=None):
+    """Runs cmd (ssh) in a pseudo-terminal, keeping the tab title = title. Returns the exit code."""
+    set_title(title)
+    if os.environ.get('ITW_REMOTE_TITLE') == '1' or not sys.stdin.isatty():
+        return subprocess.run(cmd, env=env).returncode
+    pid, fd = pty.fork()
+    if pid == 0:
+        try:
+            os.execvpe(cmd[0], cmd, env or os.environ)
+        finally:
+            os._exit(127)
+
+    def resize(*_):
+        try:
+            size = fcntl.ioctl(sys.stdin.fileno(), termios.TIOCGWINSZ, b'\0' * 8)
+            fcntl.ioctl(fd, termios.TIOCSWINSZ, size)
+        except OSError:
+            pass
+    resize()
+    old_winch = signal.signal(signal.SIGWINCH, resize)
+    old_tty = termios.tcgetattr(sys.stdin.fileno())
+    tty.setraw(sys.stdin.fileno())
+    filt = TitleFilter()
+    try:
+        while True:
+            try:
+                r, _, _ = select.select([sys.stdin.fileno(), fd], [], [])
+            except InterruptedError:
+                continue
+            if fd in r:
+                try:
+                    data = os.read(fd, 65536)
+                except OSError as e:
+                    if e.errno == errno.EIO:
+                        break
+                    raise
+                if not data:
+                    break
+                os.write(sys.stdout.fileno(), filt.feed(data))
+            if sys.stdin.fileno() in r:
+                data = os.read(sys.stdin.fileno(), 65536)
+                if not data:
+                    break
+                os.write(fd, data)
+    finally:
+        termios.tcsetattr(sys.stdin.fileno(), termios.TCSAFLUSH, old_tty)
+        signal.signal(signal.SIGWINCH, old_winch)
+        if filt.pending:
+            os.write(sys.stdout.fileno(), filt.pending)
+    _, status = os.waitpid(pid, 0)
+    return os.waitstatus_to_exitcode(status)
+
+
 def connect(m):
     print(f"{C['d']}→ ssh {m['nombre']}  ({target(m)}){C['0']}", flush=True)
-    os.execvp('ssh', ['ssh', m['nombre']])
+    sys.exit(run_keeping_title(['ssh', m['nombre']], m['nombre']))
 
 
 # ------------------------------------------------------------------ Quick connect (form)
@@ -641,7 +739,7 @@ def quick_connect(prefill=None):
 
         print(f"{C['d']}→ Connecting to {dest}" + (f" (port {port})" if port != 22 else '') + f"...{C['0']}", flush=True)
         t0 = time.time()
-        rc = subprocess.run(pre + ['ssh'] + opts + [dest], env=env).returncode
+        rc = run_keeping_title(pre + ['ssh'] + opts + [dest], name or host, env)
         if rc == 0 or time.time() - t0 >= 10:
             return rc
         if rc == 5:
