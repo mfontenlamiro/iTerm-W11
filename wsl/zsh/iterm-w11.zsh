@@ -19,6 +19,11 @@ setopt HIST_IGNORE_ALL_DUPS HIST_REDUCE_BLANKS SHARE_HISTORY
 #    ver marcas en la barra de scroll y el historial de comandos (Ctrl+Shift+H).
 if [[ $ZSH_THEME == powerlevel10k/* ]]; then
   typeset -g POWERLEVEL9K_TERM_SHELL_INTEGRATION=true
+  # Transient prompt: al ejecutar un comando, su prompt se reduce a "❯ comando".
+  # Windows Terminal reajusta el texto antiguo al cambiar el tamaño de la ventana y
+  # los prompts completos (con la parte derecha: ✔, hora...) se descolocan; así no.
+  # Para desactivarlo: `typeset -g POWERLEVEL9K_TRANSIENT_PROMPT=off` en ~/.zshrc.local
+  typeset -g POWERLEVEL9K_TRANSIENT_PROMPT=always
   (( $+functions[p10k] )) && p10k reload 2>/dev/null
 else
   _itw_mark_precmd()  { local ret=$?; [[ -n $_itw_in_cmd ]] && printf '\e]133;D;%s\a' "$ret"; unset _itw_in_cmd; printf '\e]133;A\a'; }
