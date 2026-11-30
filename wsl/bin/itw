@@ -28,6 +28,24 @@ case ${1:-help} in
     command -v apt-get >/dev/null && sudo apt-get update -qq && sudo apt-get upgrade -y -qq
     echo "Done. Open a new tab (or run 'exec zsh')."
     ;;
+  prompt)
+    # Powerlevel10k styles: lean, classic, rainbow, pure (same as the `p10k configure` wizard with default answers)
+    style=${2:-}
+    cfg=${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/powerlevel10k/config
+    case $style in
+      lean|classic|rainbow|pure) ;;
+      wizard|configure) exec zsh -ic 'p10k configure' ;;
+      *) echo "Usage: itw prompt rainbow|classic|lean|pure|wizard"
+         echo "  (wizard = answer the Powerlevel10k questions to fine-tune the style)"; exit 1 ;;
+    esac
+    [[ -f $cfg/p10k-$style.zsh ]] || { echo "Powerlevel10k not found ($cfg). Run: itw update"; exit 1; }
+    if [[ -f ~/.p10k.zsh ]]; then
+      cp ~/.p10k.zsh ~/.p10k.zsh.bak-$(date +%Y%m%d-%H%M%S)
+      echo "Previous style saved as ~/.p10k.zsh.bak-*"
+    fi
+    cp "$cfg/p10k-$style.zsh" ~/.p10k.zsh
+    echo "✔ Prompt style: $style. Open a new tab (or run: exec zsh)"
+    ;;
   doctor)
     chk() { if eval "$2" >/dev/null 2>&1; then printf '  \e[32m✔\e[0m %s\n' "$1"; else printf '  \e[31m✘\e[0m %s  → %s\n' "$1" "$3"; fi; }
     chk "Windows Terminal (WT_SESSION)"  '[[ -n ${WT_SESSION:-} ]]'          "open this from the iTerm-W11 app"
@@ -66,7 +84,7 @@ iTerm-W11 · iTerm2-style utilities (like iTerm2 > Utilities)
 
   itw update           Update iTerm-W11, Oh My Zsh, Powerlevel10k, plugins and Ubuntu
   itw doctor           Check that everything is installed correctly
-  p10k configure       Change the prompt style
+  itw prompt rainbow   Prompt style: rainbow · classic · lean · pure · wizard
 H
     ;;
 esac

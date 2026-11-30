@@ -87,6 +87,11 @@ if (( HAD_ZSHRC )) && ! grep -q 'iTerm-W11' "$HOME/.zshrc"; then
   note "tu .zshrc anterior está en $backup (puedes pasar tus cosas a ~/.zshrc.local)"
 fi
 copy_lf "$REPO/wsl/zshrc" "$HOME/.zshrc"
+# Estilo de prompt por defecto: Rainbow (sólo si todavía no tienes uno; cámbialo con `itw prompt` o `p10k configure`)
+if [[ ! -f "$HOME/.p10k.zsh" && -f "$CUSTOM/themes/powerlevel10k/config/p10k-rainbow.zsh" ]]; then
+  cp "$CUSTOM/themes/powerlevel10k/config/p10k-rainbow.zsh" "$HOME/.p10k.zsh"
+  ok "Powerlevel10k: estilo Rainbow"
+fi
 ok "~/.zshrc"
 
 # ------------------------------------------------------------------ shell por defecto
@@ -96,4 +101,4 @@ if [[ "$(getent passwd "$USER" | cut -d: -f7)" != "$ZSH_BIN" ]]; then
   ok "zsh es ahora tu shell por defecto"
 fi
 
-log "WSL listo. Abre una pestaña nueva: Powerlevel10k lanzará su asistente la primera vez."
+log "WSL listo. Abre una pestaña nueva (estilo del prompt: itw prompt rainbow|classic|lean|pure)."

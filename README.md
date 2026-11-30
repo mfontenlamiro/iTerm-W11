@@ -39,7 +39,7 @@ Qué pasará:
 4. Dentro de Ubuntu: zsh, Oh My Zsh, Powerlevel10k, plugins y utilidades (te pedirá tu contraseña de Linux para `sudo`).
 5. Instala la **app iTerm-W11** en `%LOCALAPPDATA%\Programs\iTerm-W11` con accesos directos en el menú Inicio y el escritorio.
    **No toca** el Terminal de Windows ni tu perfil de PowerShell.
-6. Abre **iTerm-W11** → se lanzará el asistente de **Powerlevel10k** (`p10k configure`), igual que en el Mac.
+6. Abre **iTerm-W11**: el prompt es **Powerlevel10k** con el estilo **Rainbow** (cámbialo con `itw prompt`).
 
 ### Opciones
 
@@ -158,7 +158,7 @@ En el menú ▾ de la app hay un perfil **PowerShell (Oh My Posh)**: PowerShell 
 
 ## Personalización
 
-- **Prompt:** `p10k configure`
+- **Prompt:** `itw prompt rainbow` (por defecto) · `classic` · `lean` · `pure`, o `itw prompt wizard` (= `p10k configure`) para ajustarlo pregunta a pregunta
 - **Tus alias/variables de zsh:** `~/.zshrc.local` (el `~/.zshrc` se regenera al reinstalar)
 - **Notificaciones de comandos largos:** `export ITW_NOTIFY_AFTER=60` (segundos; `0` las desactiva) en `~/.zshrc.local`
 - **Cambiar de esquema:** vuelve a ejecutar el instalador con `-ColorScheme 'Tokyo Night'`, o elige uno en Configuración → Perfiles → Apariencia
