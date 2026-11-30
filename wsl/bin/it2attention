@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# it2attention — llama la atención: hace parpadear la pestaña y la barra de tareas.
+#   it2attention [mensaje]   (con mensaje, además muestra una notificación)
+source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
+itw_osc $'\a'
+[[ $# -gt 0 ]] && it2notify "iTerm-W11" "$*"
+exit 0

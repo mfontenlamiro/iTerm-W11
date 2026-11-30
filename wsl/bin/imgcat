@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# imgcat — muestra imágenes dentro de la terminal (como el imgcat de iTerm2).
+# Windows Terminal >= 1.22 soporta gráficos Sixel; usamos chafa (o img2sixel).
+set -euo pipefail
+usage() { cat <<U
+Uso: imgcat [-W ancho] [-H alto] archivo...    |    cat foto.png | imgcat
+  -W  ancho en celdas (p. ej. 80)     -H  alto en celdas
+U
+}
+W="" H=""
+while getopts "W:H:h" o; do case $o in W) W=$OPTARG;; H) H=$OPTARG;; *) usage; exit 0;; esac; done
+shift $((OPTIND-1))
+if [[ $# -eq 0 ]]; then [[ -t 0 ]] && { usage; exit 1; }; set -- -; fi
+fmt=(); [[ -n ${WT_SESSION:-} ]] && fmt=(-f sixels)
+size=(); [[ -n $W$H ]] && size=(--size "${W}x${H}")
+for f in "$@"; do
+  if command -v chafa >/dev/null; then chafa "${fmt[@]}" "${size[@]}" --animate=off "$f"
+  elif command -v img2sixel >/dev/null; then img2sixel ${W:+-w $((W*10))} "$f"
+  else echo "imgcat: instala chafa (sudo apt install chafa)" >&2; exit 1; fi
+done

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# it2copy — copia al portapapeles de Windows (OSC 52: funciona también por SSH y en tmux).
+#   echo hola | it2copy        it2copy archivo.txt
+source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
+data=$( if [[ $# -gt 0 ]]; then cat -- "$@"; else cat; fi; printf x ); data=${data%x}
+if [[ -w /dev/tty ]]; then
+  itw_osc $'\e]52;c;'"$(printf '%s' "$data" | base64 -w0)"$'\a'
+elif command -v clip.exe >/dev/null; then
+  printf '%s' "$data" | iconv -f UTF-8 -t UTF-16LE | clip.exe
+else
+  itw_die "no hay terminal ni clip.exe disponibles"
+fi

@@ -1,0 +1,38 @@
+# ~/.zshrc — generado por iTerm-W11 (iTerm2 + Oh My Zsh para Windows 11)
+# Tus cambios personales van en ~/.zshrc.local (este archivo se regenera al reinstalar).
+
+# Powerlevel10k instant prompt (debe ir arriba del todo).
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
+
+export ZSH="$HOME/.oh-my-zsh"
+ZSH_THEME="powerlevel10k/powerlevel10k"
+
+# Plugins clásicos del combo iTerm2 + Oh My Zsh
+plugins=(
+  git
+  sudo                 # Esc Esc -> antepone sudo
+  extract              # extract archivo.(zip|tar.gz|7z|...)
+  colored-man-pages
+  command-not-found
+  copypath copyfile    # copiar ruta / contenido al portapapeles
+  web-search           # google <texto>, ddg <texto>...
+  zsh-autosuggestions
+)
+(( $+commands[fzf] ))    && plugins+=(fzf)       # Ctrl+R historial, Ctrl+T archivos, Alt+C directorios
+(( $+commands[zoxide] )) && plugins+=(zoxide)    # z <dir> salta a directorios frecuentes
+(( $+commands[tmux] ))   && plugins+=(tmux)
+plugins+=(zsh-syntax-highlighting history-substring-search)   # este orden importa
+
+fpath+=("${ZSH_CUSTOM:-$ZSH/custom}/plugins/zsh-completions/src")
+
+source "$ZSH/oh-my-zsh.sh"
+
+# Powerlevel10k: ejecuta `p10k configure` para cambiar el estilo.
+[[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
+
+# Integración con Windows Terminal + utilidades estilo iTerm2
+[[ -f ~/.iterm-w11/zsh/iterm-w11.zsh ]] && source ~/.iterm-w11/zsh/iterm-w11.zsh
+
+[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local

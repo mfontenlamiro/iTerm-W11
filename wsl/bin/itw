@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# itw — ayuda, actualización y diagnóstico de iTerm-W11
+case ${1:-help} in
+  update)
+    omz=$HOME/.oh-my-zsh; c=${ZSH_CUSTOM:-$omz/custom}
+    for d in "$omz" "$c"/themes/powerlevel10k "$c"/plugins/zsh-*; do
+      [[ -d $d/.git ]] && { printf '↻ %s\n' "${d##*/}"; git -C "$d" pull --ff-only -q; }
+    done
+    command -v apt-get >/dev/null && sudo apt-get update -qq && sudo apt-get upgrade -y -qq
+    echo "Listo. Abre una pestaña nueva (o 'exec zsh')."
+    ;;
+  doctor)
+    chk() { if eval "$2" >/dev/null 2>&1; then printf '  \e[32m✔\e[0m %s\n' "$1"; else printf '  \e[31m✘\e[0m %s  → %s\n' "$1" "$3"; fi; }
+    chk "Windows Terminal (WT_SESSION)"  '[[ -n ${WT_SESSION:-} ]]'          "abre esto desde Windows Terminal"
+    chk "zsh es la shell por defecto"    '[[ $(getent passwd "$(id -un)" | cut -d: -f7) == *zsh ]]' "chsh -s \$(which zsh)"
+    chk "Oh My Zsh"                      '[[ -d ~/.oh-my-zsh ]]'              "vuelve a ejecutar install.ps1"
+    chk "Powerlevel10k configurado"      '[[ -f ~/.p10k.zsh ]]'               "p10k configure"
+    chk "Interop con Windows"            'command -v powershell.exe'          "revisa [interop] en /etc/wsl.conf"
+    chk "chafa (imgcat)"                 'command -v chafa'                   "sudo apt install chafa"
+    chk "fzf"                            'command -v fzf'                     "sudo apt install fzf"
+    chk "zoxide"                         'command -v zoxide'                  "sudo apt install zoxide"
+    chk "wslu (open/wslview)"            'command -v wslview'                 "sudo apt install wslu"
+    ;;
+  *)
+    cat <<'H'
+iTerm-W11 · utilidades estilo iTerm2 (menú "iTerm2 > Utilities")
+
+  imgcat archivo       Muestra una imagen en la terminal (Sixel)
+  imgls [dir]          Lista imágenes con miniatura
+  it2copy / pbcopy     Copia al portapapeles (OSC 52, funciona por SSH)
+  it2paste / pbpaste   Pega el portapapeles de Windows
+  it2dl archivo        Copia a tu carpeta Descargas de Windows
+  it2ul                Abre el selector de Windows y copia aquí
+  it2notify T M        Notificación nativa de Windows
+  it2attention [msg]   Parpadeo de pestaña/barra de tareas
+  it2title texto       Título de la pestaña (≈ Badge)
+  it2setcolor k RRGGBB Cambia colores de la sesión al vuelo
+  it2check             ¿Estoy en Windows Terminal?
+  open ruta|url        Abre con la app de Windows (como `open` de macOS)
+
+  itw update           Actualiza Oh My Zsh, Powerlevel10k y plugins
+  itw doctor           Comprueba que todo está bien instalado
+  p10k configure       Cambia el estilo del prompt
+H
+    ;;
+esac

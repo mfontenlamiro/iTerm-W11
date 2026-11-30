@@ -1,0 +1,23 @@
+{
+    "name": "iTerm2 Default",
+    "background": "#000000",
+    "foreground": "#C7C7C7",
+    "cursorColor": "#C7C7C7",
+    "selectionBackground": "#C1DEFF",
+    "black": "#000000",
+    "red": "#C91B00",
+    "green": "#00C200",
+    "yellow": "#C7C400",
+    "blue": "#0225C7",
+    "purple": "#CA30C7",
+    "cyan": "#00C5C7",
+    "white": "#C7C7C7",
+    "brightBlack": "#686868",
+    "brightRed": "#FF6E67",
+    "brightGreen": "#5FFA68",
+    "brightYellow": "#FFFC67",
+    "brightBlue": "#6871FF",
+    "brightPurple": "#FF77FF",
+    "brightCyan": "#60FDFF",
+    "brightWhite": "#FFFFFF"
+}

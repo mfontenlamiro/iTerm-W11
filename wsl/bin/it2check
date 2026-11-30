@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# it2check — ¿estamos dentro de Windows Terminal? (código 0 = sí)
+if [[ -n ${WT_SESSION:-} ]]; then echo "Windows Terminal (sesión $WT_SESSION)"; exit 0; fi
+echo "No es Windows Terminal (o la variable WT_SESSION no llega hasta aquí)"; exit 1

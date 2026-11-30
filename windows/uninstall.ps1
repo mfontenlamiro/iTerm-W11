@@ -1,0 +1,30 @@
+﻿<#
+.SYNOPSIS
+    Deshace la configuración de iTerm-W11 (no desinstala apps ni WSL).
+    - Restaura la última copia de settings.json de Windows Terminal.
+    - Quita la línea de iTerm-W11 del perfil de PowerShell.
+    - En WSL: restaura tu .zshrc anterior (si existía) y borra ~/.iterm-w11.
+#>
+param([string]$Distro = 'Ubuntu', [switch]$KeepWSL)
+$ErrorActionPreference = 'Stop'
+$env:WSL_UTF8 = '1'
+
+Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Packages') -Directory -Filter 'Microsoft.WindowsTerminal*_8wekyb3d8bbwe' -ErrorAction SilentlyContinue |
+    ForEach-Object { Join-Path $_.FullName 'LocalState' } |
+    ForEach-Object {
+        $last = Get-ChildItem $_ -Filter 'settings.json.itw-backup-*' -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -First 1
+        if ($last) { Copy-Item $last.FullName (Join-Path $_ 'settings.json') -Force; Write-Host "[ok] restaurado $($last.Name)" }
+    }
+
+foreach ($p in @("$HOME\Documents\PowerShell\Microsoft.PowerShell_profile.ps1")) {
+    if (Test-Path $p) {
+        (Get-Content $p) | Where-Object { $_ -notmatch 'iTerm-W11' } | Set-Content $p
+        Write-Host "[ok] limpiado $p"
+    }
+}
+Remove-Item "$HOME\.iterm-w11" -Recurse -Force -ErrorAction SilentlyContinue
+
+if (-not $KeepWSL) {
+    & wsl.exe -d $Distro -e bash -c 'b=$(ls -1 ~/.zshrc.pre-iterm-w11-* 2>/dev/null | head -n1); if [ -n "$b" ]; then cp "$b" ~/.zshrc; echo "[ok] .zshrc restaurado"; fi; rm -rf ~/.iterm-w11'
+}
+Write-Host 'Hecho. (Oh My Zsh sigue instalado: para quitarlo, ejecuta "uninstall_oh_my_zsh" dentro de zsh.)'

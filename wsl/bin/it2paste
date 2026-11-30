@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# it2paste — imprime el contenido del portapapeles de Windows (alias: pbpaste).
+source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
+itw_ps '[Console]::OutputEncoding = [Text.Encoding]::UTF8; $c = Get-Clipboard -Raw; if ($c) { [Console]::Out.Write($c) }'

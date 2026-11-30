@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# it2title — pone el título de la pestaña (el equivalente a los Badges de iTerm2).
+#   it2title "🚀 producción"     it2title   (sin argumentos: vuelve al automático)
+source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
+itw_osc $'\e]0;'"$*"$'\a'

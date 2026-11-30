@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# it2notify — notificación nativa de Windows (como las alertas/Growl de iTerm2).
+#   it2notify "Título" "Mensaje"       make && it2notify "Compilado"
+source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
+title=${1:-iTerm-W11}; msg=${2:-}
+itw_ps "
+[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > \$null
+\$t = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)
+\$x = \$t.GetElementsByTagName('text')
+\$x.Item(0).AppendChild(\$t.CreateTextNode($(itw_ps_quote "$title"))) > \$null
+\$x.Item(1).AppendChild(\$t.CreateTextNode($(itw_ps_quote "$msg"))) > \$null
+\$id = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier(\$id).Show([Windows.UI.Notifications.ToastNotification]::new(\$t))
+"

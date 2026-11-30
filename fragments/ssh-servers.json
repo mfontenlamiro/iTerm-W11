@@ -1,0 +1,19 @@
+{
+  "profiles": [
+    {
+      "guid": "{3b0c4a52-6c2f-4c1e-8f3e-1a2b3c4d5e01}",
+      "name": "ssh · servidor de producción",
+      "commandline": "wsl.exe -d Ubuntu -e ssh usuario@produccion.ejemplo.com",
+      "icon": "🔴",
+      "colorScheme": "Dracula",
+      "tabColor": "#B00020"
+    },
+    {
+      "guid": "{3b0c4a52-6c2f-4c1e-8f3e-1a2b3c4d5e02}",
+      "name": "ssh · staging",
+      "commandline": "wsl.exe -d Ubuntu -e ssh usuario@staging.ejemplo.com",
+      "icon": "🟡",
+      "colorScheme": "Tokyo Night"
+    }
+  ]
+}

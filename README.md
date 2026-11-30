@@ -1,0 +1,175 @@
+# iTerm-W11 · iTerm2 + Oh My Zsh para Windows 11
+
+El combo clásico de macOS (**iTerm2 + Oh My Zsh + Powerlevel10k**) recreado en Windows 11 con
+**Windows Terminal + WSL2 + zsh**, configurado para que se sienta como iTerm2 y con las
+**utilidades de iTerm2** (`imgcat`, `it2copy`, `it2dl`, `it2ul`, …) reescritas para Windows.
+
+```
+Windows Terminal  ──►  WSL2 (Ubuntu)  ──►  zsh + Oh My Zsh + Powerlevel10k + plugins
+   ▲ Hotkey Window, paneles, broadcast,        ▲ autosuggestions, syntax-highlighting,
+     marcas, temas de iTerm2, Sixel              fzf, zoxide, imgcat, it2copy, it2dl...
+```
+
+## Instalación
+
+En **PowerShell** (no hace falta abrirlo como administrador; pedirá permiso sólo para instalar WSL):
+
+```powershell
+irm https://raw.githubusercontent.com/mfontenlamiro/iTerm-W11/main/bootstrap.ps1 | iex
+```
+
+O clonando el repositorio:
+
+```powershell
+git clone https://github.com/mfontenlamiro/iTerm-W11.git
+cd iTerm-W11
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Qué pasará:
+
+1. Instala con `winget`: Windows Terminal, PowerShell 7, Git, Oh My Posh, fzf, zoxide.
+2. Instala la fuente **MesloLGS NF** (la de Powerlevel10k).
+3. Instala **WSL2 + Ubuntu**. La primera vez te pide crear usuario/contraseña de Linux → luego escribe `exit`.
+   *Si Windows pide reiniciar, reinicia y vuelve a ejecutar `install.ps1`; se salta lo que ya está hecho.*
+4. Dentro de Ubuntu: zsh, Oh My Zsh, Powerlevel10k, plugins y utilidades (te pedirá tu contraseña de Linux para `sudo`).
+5. Configura Windows Terminal (guarda antes una copia de tu `settings.json`).
+6. Abre Windows Terminal → se lanzará el asistente de **Powerlevel10k** (`p10k configure`), igual que en el Mac.
+
+### Opciones
+
+| Opción | Qué hace |
+|---|---|
+| `-ColorScheme 'Dracula'` | Esquema por defecto. Incluidos: `iTerm2 Default`, `Dracula`, `Tokyo Night`, `Catppuccin Mocha` (+ los de Windows Terminal) |
+| `-AllSchemes` | Descarga e instala los **~450 esquemas** de [iTerm2-Color-Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes) |
+| `-Distro 'Ubuntu-24.04'` | Otra distro de WSL (`wsl --list --online`) |
+| `-SkipPackages` `-SkipFonts` `-SkipWSL` `-SkipTerminal` `-SkipPowerShellProfile` | Saltar pasos |
+
+Requisitos: Windows 11, **Windows Terminal 1.22 o superior** (para Sixel y Broadcast Input; se actualiza desde Microsoft Store).
+
+---
+
+## Funciones de iTerm2 → su equivalente en Windows
+
+| iTerm2 (macOS) | iTerm-W11 (Windows 11) | Cómo |
+|---|---|---|
+| **Hotkey Window** (terminal desplegable) | ✅ Modo Quake | `Win` + `` ` `` |
+| **Split Panes** | ✅ Paneles que heredan el directorio | `Ctrl+Alt+D` / `Ctrl+Alt+Shift+D` |
+| Maximizar panel | ✅ Zoom de panel | `Ctrl+Shift+Enter` |
+| Navegar paneles | ✅ | `Alt+←↑→↓`, `Ctrl+Alt+[` / `]` |
+| **Broadcast Input** (escribir en todos los paneles) | ✅ | `Ctrl+Alt+I` |
+| **Shell Integration**: marcas de prompt | ✅ OSC 133 (marcas en la barra de scroll) | `Ctrl+Shift+↑` / `↓` |
+| Shell Integration: directorio actual | ✅ OSC 9;9 (paneles/pestañas nuevas en la misma carpeta) | automático |
+| **Paste History / Autocomplete** (`⌘⇧H`, `⌘;`) | ✅ Historial de comandos + autosugerencias de zsh + fzf | `Ctrl+Shift+H`, `→`, `Ctrl+R` |
+| Historial del portapapeles | ✅ Historial de Windows | `Win+V` |
+| **Find** (búsqueda en el scrollback) | ✅ | `Ctrl+Shift+F` |
+| **Open Quickly** / menú de comandos | ✅ Paleta de comandos | `Ctrl+Shift+P` |
+| Limpiar buffer (`⌘K`) | ✅ | `Ctrl+Shift+K` |
+| Save Contents… | ✅ Exportar texto | `Ctrl+Shift+S` |
+| Copy on selection | ✅ activado | seleccionar |
+| Focus follows mouse | ✅ activado | — |
+| **Inline images** (`imgcat`) | ✅ Sixel | `imgcat foto.png`, `imgls` |
+| **Utilities** (`it2copy`, `it2dl`, `it2ul`, `it2setcolor`, `it2attention`, `it2check`) | ✅ reescritas para Windows | ver abajo |
+| **Badges** | ≈ Título de pestaña | `it2title "texto"` |
+| Notificaciones / alertas al terminar | ✅ Notificación de Windows + parpadeo de la barra de tareas al terminar un comando de más de 30 s | automático, `it2notify` |
+| **Profiles** | ✅ Perfiles de Windows Terminal | menú ▾ |
+| **Dynamic Profiles** | ✅ JSON Fragments | [`fragments/`](fragments/) |
+| **Color Presets / importar `.itermcolors`** | ✅ Conversor incluido | `windows\convert-itermcolors.ps1` |
+| **Window Arrangements** | ✅ Restaura ventanas y paneles al abrir + layouts por línea de comandos | [`layouts/dev.cmd`](layouts/dev.cmd) |
+| Unlimited scrollback | ≈ 100.000 líneas | — |
+| Transparencia / blur | ✅ Acrylic + opacidad 95 % | — |
+| Status bar | ≈ prompt derecho de Powerlevel10k (git, hora, tiempo de ejecución…) | `p10k configure` |
+| Ligaduras, emoji, GPU | ✅ nativo en Windows Terminal | — |
+| Natural text editing (`⌥←`, `⌥→`) | ✅ | `Alt/Ctrl + ←/→`, `Ctrl+Backspace` |
+| Cmd+clic en URL | ✅ | `Ctrl+clic` |
+| `open`, `pbcopy`, `pbpaste` de macOS | ✅ | iguales |
+| tmux | ✅ tmux instalado + plugin de OMZ | `tmux` |
+| **tmux integration** (`tmux -CC`) | ❌ Windows Terminal no lo soporta | usa tmux normal o los paneles de WT |
+| **Triggers** (acciones con regex sobre la salida) | ❌ sin equivalente | — |
+| Instant Replay / Captured Output / Toolbelt | ❌ sin equivalente | `script` o `asciinema` para grabar |
+| Python API / AI Chat | ❌ sin equivalente | — |
+
+### Utilidades (`itw help` dentro de zsh)
+
+| Comando | Qué hace |
+|---|---|
+| `imgcat [-W ancho] archivo` | Muestra imágenes en la terminal (Sixel vía `chafa`). También `cat x.png \| imgcat` |
+| `imgls [dir]` | Lista imágenes con miniatura |
+| `it2copy` · `pbcopy` | Copia al portapapeles de Windows con OSC 52 (funciona también por **SSH** y dentro de tmux) |
+| `it2paste` · `pbpaste` | Imprime el portapapeles de Windows |
+| `it2dl [-o] archivo…` | Copia archivos a tu carpeta **Descargas** de Windows (`-o` lo muestra en el Explorador) |
+| `it2ul [-d destino] [ruta]` | Abre el **selector de archivos de Windows** y copia lo elegido al directorio actual |
+| `it2notify "Título" "Mensaje"` | Notificación nativa de Windows (p. ej. `make; it2notify Listo`) |
+| `it2attention [msg]` | Hace parpadear la pestaña y la barra de tareas |
+| `it2title "texto"` | Pone el título de la pestaña |
+| `it2setcolor bg 1e1e2e fg cdd6f4 red ff5555` · `it2setcolor reset` | Cambia colores de la sesión al vuelo |
+| `it2check` | ¿Estoy dentro de Windows Terminal? |
+| `open ruta\|url` | Abre con la aplicación de Windows |
+| `itw update` · `itw doctor` | Actualiza todo · Diagnostica la instalación |
+
+### Oh My Zsh: plugins incluidos
+
+`git` · `sudo` (Esc Esc) · `extract` · `colored-man-pages` · `command-not-found` · `copypath` · `copyfile` ·
+`web-search` · **`zsh-autosuggestions`** · **`zsh-syntax-highlighting`** · `history-substring-search` (↑/↓) ·
+`zsh-completions` · `fzf` (Ctrl+R, Ctrl+T, Alt+C) · `zoxide` (`z carpeta`) · `tmux`.
+Además `eza` (un `ls` con iconos) y `bat` (un `cat` con colores), si tu Ubuntu los trae.
+
+### Pestañas de PowerShell
+
+Para las pestañas nativas de Windows se configura PowerShell 7 con el mismo estilo: **Oh My Posh** con el tema
+`powerlevel10k_rainbow`, autosugerencias del historial (PSReadLine), `z` (zoxide), `Ctrl+R` con fzf y los alias
+`open` / `pbcopy` / `pbpaste`. Escribe `zsh` para saltar a WSL.
+
+---
+
+## Personalización
+
+- **Prompt:** `p10k configure`
+- **Tus alias/variables de zsh:** `~/.zshrc.local` (el `~/.zshrc` se regenera al reinstalar)
+- **Notificaciones de comandos largos:** `export ITW_NOTIFY_AFTER=60` (segundos; `0` las desactiva) en `~/.zshrc.local`
+- **Cambiar de esquema:** `pwsh .\windows\configure-terminal.ps1 -ColorScheme 'Tokyo Night'`
+- **Traer tu tema del Mac:** en iTerm2 → *Settings › Profiles › Colors › Color Presets… › Export*, y luego:
+  ```powershell
+  pwsh .\windows\convert-itermcolors.ps1 '.\MiTema.itermcolors'
+  pwsh .\windows\configure-terminal.ps1 -ColorScheme 'MiTema'
+  ```
+- **Atajos:** Windows Terminal → Configuración → Acciones (los de iTerm-W11 empiezan por `User.itw.`).
+
+## Estructura
+
+```
+install.ps1                     instalador principal (Windows PowerShell 5.1+)
+bootstrap.ps1                   instalación en una línea
+windows/configure-terminal.ps1  fusiona la config "tipo iTerm2" en settings.json de Windows Terminal
+windows/powershell-profile.ps1  perfil de PowerShell 7
+windows/convert-itermcolors.ps1 .itermcolors → esquema de Windows Terminal
+windows/uninstall.ps1           deshace la configuración
+schemes/                        esquemas de color incluidos
+wsl/setup-zsh.sh                instala zsh + Oh My Zsh + P10k + plugins en WSL
+wsl/zshrc                       ~/.zshrc
+wsl/zsh/iterm-w11.zsh           Shell Integration con Windows Terminal + hábitos de macOS
+wsl/bin/                        imgcat, imgls, it2copy, it2paste, it2dl, it2ul, it2notify, ...
+fragments/                      ejemplo de "Dynamic Profiles"
+layouts/                        ejemplo de "Window Arrangement"
+```
+
+## Problemas frecuentes
+
+- **Se ven cuadrados en vez de iconos** → la fuente del perfil debe ser `MesloLGS NF`. Cierra y abre Windows Terminal tras instalarla.
+- **`imgcat` muestra bloques en vez de la foto** → actualiza Windows Terminal a 1.22+ (Sixel).
+- **`wsl --install` falla o no arranca Ubuntu** → activa la virtualización en la BIOS, reinicia y vuelve a ejecutar el instalador.
+- **`$'\r': command not found`** → el repo se clonó con finales de línea CRLF; vuelve a clonar con `git clone -c core.autocrlf=false …` (el instalador ya intenta corregirlo).
+- **Algo raro** → `itw doctor` dentro de zsh.
+
+## Desinstalar
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\windows\uninstall.ps1
+```
+
+Restaura tu `settings.json` original, limpia el perfil de PowerShell y tu `.zshrc` anterior. No desinstala apps ni WSL.
+
+---
+
+*iTerm-W11 no es un port de iTerm2 ni está afiliado a él: es una configuración de herramientas de Windows
+(Windows Terminal, WSL) y de código abierto (Oh My Zsh, Powerlevel10k…) para tener una experiencia equivalente.*
