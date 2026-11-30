@@ -32,6 +32,7 @@ foreach ($p in @("$HOME\Documents\PowerShell\Microsoft.PowerShell_profile.ps1"))
 Remove-Item "$HOME\.iterm-w11" -Recurse -Force -ErrorAction SilentlyContinue
 
 if (-not $KeepWSL) {
+    $ErrorActionPreference = 'Continue'   # PS 5.1: el stderr de wsl.exe no debe ser fatal
     & wsl.exe -d $Distro -e bash -c 'b=$(ls -1 ~/.zshrc.pre-iterm-w11-* 2>/dev/null | head -n1); if [ -n "$b" ]; then cp "$b" ~/.zshrc; echo "[ok] .zshrc restaurado"; fi; rm -rf ~/.iterm-w11'
 }
 Write-Host 'Hecho. (Oh My Zsh sigue instalado: para quitarlo, ejecuta "uninstall_oh_my_zsh" dentro de zsh.)'

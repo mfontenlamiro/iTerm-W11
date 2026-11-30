@@ -39,6 +39,14 @@ function Write-Step([string]$m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
 function Write-Ok([string]$m)   { Write-Host "    [ok] $m" -ForegroundColor Green }
 function Write-Note([string]$m) { Write-Host "    [!]  $m" -ForegroundColor Yellow }
 
+# Windows PowerShell 5.1 convierte en ERROR FATAL cualquier texto que un programa externo
+# escriba en stderr cuando $ErrorActionPreference = 'Stop' (aunque se redirija con 2>$null).
+# Por eso todas las llamadas a wsl.exe / winget / pwsh pasan por aquí.
+function Invoke-Native([scriptblock]$Block) {
+    $ErrorActionPreference = 'Continue'
+    & $Block
+}
+
 function Update-SessionPath {
     $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
                 [Environment]::GetEnvironmentVariable('Path', 'User')
@@ -56,11 +64,11 @@ if ([Environment]::OSVersion.Version.Build -lt 22000) {
 # 1. Paquetes de Windows
 # --------------------------------------------------------------------------------------------
 function Install-WingetPackage([string]$Id, [string]$Label) {
-    $null = & winget list --id $Id --exact --accept-source-agreements 2>$null
+    $null = Invoke-Native { & winget list --id $Id --exact --accept-source-agreements 2>$null }
     if ($LASTEXITCODE -eq 0) { Write-Ok "$Label ya está instalado"; return }
     Write-Host "    instalando $Label..."
-    & winget install --id $Id --exact --silent --source winget `
-        --accept-package-agreements --accept-source-agreements | Out-Host
+    Invoke-Native { & winget install --id $Id --exact --silent --source winget `
+        --accept-package-agreements --accept-source-agreements | Out-Host }
     if ($LASTEXITCODE -eq 0) { Write-Ok "$Label instalado" }
     else { Write-Note "No se pudo instalar $Label (winget código $LASTEXITCODE). Continúo." }
 }
@@ -108,13 +116,13 @@ if (-not $SkipFonts) {
 # --------------------------------------------------------------------------------------------
 function Get-WslDistros {
     if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) { return @() }
-    $out = & wsl.exe --list --quiet 2>$null
+    $out = Invoke-Native { & wsl.exe --list --quiet 2>$null }
     if ($LASTEXITCODE -ne 0) { return @() }
     @($out | ForEach-Object { ($_ -replace "`0", '').Trim() } | Where-Object { $_ })
 }
 
 function Test-WslDistroReady([string]$Name) {
-    $null = & wsl.exe -d $Name -e true 2>$null
+    $null = Invoke-Native { & wsl.exe -d $Name -e true 2>$null }
     return ($LASTEXITCODE -eq 0)
 }
 
@@ -136,11 +144,11 @@ if (-not $SkipWSL) {
         Write-Host '    1) Crea tu usuario y contraseña de Linux.' -ForegroundColor White
         Write-Host "    2) Cuando veas el prompt, escribe 'exit' para continuar la instalación." -ForegroundColor White
         Write-Host ''
-        & wsl.exe -d $Distro
+        Invoke-Native { & wsl.exe -d $Distro }
         if (-not (Test-WslDistroReady $Distro)) {
             # Distribuciones antiguas (appx) se registran con su lanzador: ubuntu.exe, ubuntu2404.exe...
             $launcher = ($Distro.ToLower() -replace '[^a-z0-9]', '') + '.exe'
-            if (Get-Command $launcher -ErrorAction SilentlyContinue) { & $launcher }
+            if (Get-Command $launcher -ErrorAction SilentlyContinue) { Invoke-Native { & $launcher } }
         }
         if (-not (Test-WslDistroReady $Distro)) {
             Write-Note "No consigo arrancar $Distro. Lo más habitual es que falte REINICIAR Windows tras instalar WSL."
@@ -150,14 +158,14 @@ if (-not $SkipWSL) {
     }
     Write-Ok "$Distro está listo"
 
-    if ((& wsl.exe -d $Distro -e id -u).Trim() -eq '0') {
+    if ("$(Invoke-Native { & wsl.exe -d $Distro -e id -u 2>$null })".Trim() -eq '0') {
         Write-Note "El usuario por defecto de $Distro es root. Funciona, pero lo recomendable es un usuario normal."
     }
 
     Write-Step 'Instalando zsh + Oh My Zsh + Powerlevel10k dentro de WSL (puede pedir tu contraseña de Linux)'
-    $repoWsl = (& wsl.exe -d $Distro -e wslpath -a ($Root -replace '\\', '/')).Trim()
+    $repoWsl = "$(Invoke-Native { & wsl.exe -d $Distro -e wslpath -a ($Root -replace '\\', '/') })".Trim()
     # Quitamos posibles CRLF (por si el repo se clonó con core.autocrlf=true)
-    & wsl.exe -d $Distro -e bash -c "sed 's/\r$//' '$repoWsl/wsl/setup-zsh.sh' > /tmp/itw-setup.sh && bash /tmp/itw-setup.sh '$repoWsl'"
+    Invoke-Native { & wsl.exe -d $Distro -e bash -c "sed 's/\r$//' '$repoWsl/wsl/setup-zsh.sh' > /tmp/itw-setup.sh && bash /tmp/itw-setup.sh '$repoWsl'" }
     if ($LASTEXITCODE -ne 0) { throw "La configuración dentro de WSL falló (código $LASTEXITCODE)." }
     Write-Ok 'zsh configurado'
 }
@@ -181,7 +189,7 @@ if (-not $SkipTerminal) {
         $cfgArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Root 'windows\configure-terminal.ps1'),
                   '-Distro', $Distro, '-ColorScheme', $ColorScheme)
         if ($AllSchemes) { $cfgArgs += '-AllSchemes' }
-        & $pwshPath @cfgArgs
+        Invoke-Native { & $pwshPath @cfgArgs }
         if ($LASTEXITCODE -ne 0) { Write-Note 'La configuración de Windows Terminal no terminó bien (revisa el mensaje de arriba).' }
     }
 }
@@ -193,7 +201,7 @@ if (-not $SkipPowerShellProfile -and $pwshPath) {
     Write-Step 'Configurando el perfil de PowerShell 7 (Oh My Posh + PSReadLine)'
     New-Item -ItemType Directory -Force -Path $ItwHome | Out-Null
     Copy-Item (Join-Path $Root 'windows\powershell-profile.ps1') (Join-Path $ItwHome 'powershell-profile.ps1') -Force
-    $profilePath = (& $pwshPath -NoProfile -Command '$PROFILE.CurrentUserCurrentHost').Trim()
+    $profilePath = "$(Invoke-Native { & $pwshPath -NoProfile -Command '$PROFILE.CurrentUserCurrentHost' })".Trim()
     New-Item -ItemType Directory -Force -Path (Split-Path $profilePath) | Out-Null
     $line = '. "$HOME\.iterm-w11\powershell-profile.ps1"  # iTerm-W11'
     if (-not (Test-Path $profilePath) -or -not (Select-String -Path $profilePath -SimpleMatch 'iTerm-W11' -Quiet)) {
