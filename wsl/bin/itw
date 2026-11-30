@@ -41,20 +41,39 @@ case ${1:-help} in
           printf '\e[48;5;%dm\e[38;5;%dm %3d \e[0m' "$i" "$fg" "$i"
           (( i == 15 || (i > 15 && (i - 15) % 12 == 0) )) && echo
         done
-        echo; echo "Example: itw prompt color dir 31      (segments: os dir git git-modified time user ok error)"
+        echo; echo "Example: itw prompt color dir 31      (segments: os dir git git-modified duration time user ok error)"
         exit 0 ;;
       color)
         seg=${3:-}; bg=${4:-}; fg=${5:-}
         if [[ $seg == reset ]]; then rm -f "$colors_file"; echo "✔ Prompt colors back to the style's defaults. Open a new tab (or: exec zsh)"; exit 0; fi
+        if [[ $seg == vivid ]]; then
+          # Bright Rainbow (like the Powerlevel10k screenshots): sky-blue folder, green git, yellow time, dark text.
+          # Fixed 256-color numbers, so it looks the same with any color scheme.
+          cat > "$colors_file" <<'VIVID'
+typeset -g POWERLEVEL9K_DIR_BACKGROUND=39
+typeset -g POWERLEVEL9K_DIR_FOREGROUND=16
+typeset -g POWERLEVEL9K_DIR_SHORTENED_FOREGROUND=238
+typeset -g POWERLEVEL9K_DIR_ANCHOR_FOREGROUND=16
+typeset -g POWERLEVEL9K_VCS_CLEAN_BACKGROUND=41
+typeset -g POWERLEVEL9K_VCS_UNTRACKED_BACKGROUND=41
+typeset -g POWERLEVEL9K_VCS_MODIFIED_BACKGROUND=220
+typeset -g POWERLEVEL9K_COMMAND_EXECUTION_TIME_BACKGROUND=220
+typeset -g POWERLEVEL9K_COMMAND_EXECUTION_TIME_FOREGROUND=16
+VIVID
+          printf '✔ Vivid colors: \e[48;5;39m\e[38;5;16m ~/src \e[48;5;41m master \e[0m … \e[48;5;220m\e[38;5;16m 5s \e[0m  Open a new tab (or: exec zsh)\n'
+          exit 0
+        fi
         case $seg in
           os) vars=(OS_ICON) ;;           dir) vars=(DIR) ;;
           git) vars=(VCS_CLEAN VCS_UNTRACKED) ;;  git-modified) vars=(VCS_MODIFIED) ;;
           time) vars=(TIME) ;;            user) vars=(CONTEXT) ;;
+          duration) vars=(COMMAND_EXECUTION_TIME) ;;
           ok) vars=(STATUS_OK) ;;         error) vars=(STATUS_ERROR) ;;
           *) echo "Usage: itw prompt color SEGMENT BACKGROUND [TEXT]    ·    itw prompt color reset"
-             echo "  SEGMENT: os dir git git-modified time user ok error"
+             echo "  SEGMENT: os dir git git-modified duration time user ok error"
              echo "  BACKGROUND / TEXT: a color number 0-255 (see: itw prompt colors)"
-             echo "  e.g.  itw prompt color dir 31        itw prompt color dir 24 255"; exit 1 ;;
+             echo "  e.g.  itw prompt color dir 31        itw prompt color dir 24 255"
+             echo "  presets: itw prompt color vivid (bright Rainbow) · itw prompt color reset"; exit 1 ;;
         esac
         [[ $bg =~ ^([0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-5])$ ]] || { echo "BACKGROUND must be a number 0-255 (see: itw prompt colors)"; exit 1; }
         [[ -z $fg || $fg =~ ^([0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-5])$ ]] || { echo "TEXT must be a number 0-255"; exit 1; }
@@ -63,8 +82,11 @@ case ${1:-help} in
           sed -i "/POWERLEVEL9K_${v}_BACKGROUND=/d" "$colors_file"
           echo "typeset -g POWERLEVEL9K_${v}_BACKGROUND=$bg" >> "$colors_file"
           if [[ -n $fg ]]; then
-            sed -i "/POWERLEVEL9K_${v}_FOREGROUND=/d" "$colors_file"
-            echo "typeset -g POWERLEVEL9K_${v}_FOREGROUND=$fg" >> "$colors_file"
+            fgvars=("${v}_FOREGROUND"); [[ $v == DIR ]] && fgvars+=(DIR_SHORTENED_FOREGROUND DIR_ANCHOR_FOREGROUND)
+            for fv in "${fgvars[@]}"; do
+              sed -i "/POWERLEVEL9K_${fv}=/d" "$colors_file"
+              echo "typeset -g POWERLEVEL9K_${fv}=$fg" >> "$colors_file"
+            done
           fi
         done
         printf '✔ %s: background \e[48;5;%dm    \e[0m %d%s. Open a new tab (or: exec zsh)\n' "$seg" "$bg" "$bg" "${fg:+, text $fg}"
@@ -74,6 +96,7 @@ case ${1:-help} in
       *) echo "Usage: itw prompt rainbow|classic|lean|pure|wizard"
          echo "       itw prompt colors                       show the 256 colors"
          echo "       itw prompt color SEGMENT BG [TEXT]      e.g. itw prompt color dir 31"
+         echo "       itw prompt color vivid                  bright Rainbow colors"
          echo "       itw prompt color reset"
          echo "  (wizard = answer the Powerlevel10k questions to fine-tune the style)"; exit 1 ;;
     esac

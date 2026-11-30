@@ -160,7 +160,7 @@ En el menú ▾ de la app hay un perfil **PowerShell (Oh My Posh)**: PowerShell 
 
 - **Prompt:** `itw prompt rainbow` (por defecto) · `classic` · `lean` · `pure`, o `itw prompt wizard` (= `p10k configure`) para ajustarlo pregunta a pregunta
 - **Colores del prompt:** `itw prompt colors` muestra los 256 colores con su número; `itw prompt color dir 31` cambia el fondo de la carpeta
-  (segmentos: `os dir git git-modified time user ok error`; un 2º número cambia el color del texto). `itw prompt color reset` lo deshace.
+  (segmentos: `os dir git git-modified duration time user ok error`; un 2º número cambia el color del texto). `itw prompt color vivid` = colores vivos de Rainbow (carpeta celeste, git verde, tiempo amarillo). `itw prompt color reset` lo deshace.
 - **Tus alias/variables de zsh:** `~/.zshrc.local` (el `~/.zshrc` se regenera al reinstalar)
 - **Notificaciones de comandos largos:** `export ITW_NOTIFY_AFTER=60` (segundos; `0` las desactiva) en `~/.zshrc.local`
 - **Cambiar de esquema:** vuelve a ejecutar el instalador con `-ColorScheme 'Tokyo Night'`, o elige uno en Configuración → Perfiles → Apariencia
