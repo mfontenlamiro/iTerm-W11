@@ -72,7 +72,8 @@ No es un port de iTerm2 ni está afiliado a él: es una integración de herramie
 
 ### Opción A — Instalador gráfico (recomendada)
 
-1. Ejecuta **`iTerm-W11-Setup-<versión>.exe`**.
+1. Compila el instalador en tu PC (ver [Compilar el instalador](#compilar-el-instalador)) y ejecuta
+   **`dist\iTerm-W11-Setup-<versión>.exe`**. No se publican *Releases* en GitHub.
    El instalador no está firmado: si SmartScreen avisa, **Más información → Ejecutar de todas formas**.
 2. Asistente: *Welcome → Components → Install → Finish*. Componentes:
    - **iTerm-W11** (obligatorio)
@@ -269,6 +270,7 @@ se descoloquen al cambiar el tamaño de la ventana.
 | **Colores del prompt con números fijos (256)** | Los colores de Rainbow dependen del esquema; `vivid` los fija para que se vean igual siempre. |
 | **Emoji sin selector de variación (U+FE0F) en `dialog`** | Ese carácter invisible rompe el cálculo de anchos y cortaba títulos y textos. |
 | **NSIS para el instalador** | Gratuito, compila también desde Linux, instalador pequeño (~240 KB) por usuario. |
+| **Compilación local, sin *Releases*** | El instalador se compila en el PC con `build.ps1`; no se publica ningún `.exe` en GitHub. |
 
 ---
 
@@ -310,12 +312,15 @@ Desde una terminal bash (MSYS2, Git Bash) usa barras normales: `-File ./build.ps
 `build.ps1` instala NSIS con `winget` si falta, compila `installer\iTerm-W11.nsi` y abre el Explorador
 con el `.exe`. En Linux: `sudo apt install nsis` y `mkdir -p dist && cd installer && makensis iTerm-W11.nsi`.
 
-### Publicar una versión nueva
+### Sacar una versión nueva
 
-1. Sube el número en `VERSION` (p. ej. `1.0.2`).
-2. Compila con `build.ps1`.
-3. En GitHub: **Releases → Draft a new release**, etiqueta `v1.0.2`, adjunta el `.exe` y publica.
-4. Los usuarios ya instalados sólo necesitan `itw update`.
+El instalador se compila **siempre en local, en el PC**. **No se suben *Releases* a GitHub** ni se
+publica el `.exe` en ningún sitio (`dist/` está en `.gitignore`).
+
+1. Sube el número en `VERSION` (p. ej. `1.0.2`) y añade la línea al historial.
+2. Haz `git pull` en el PC y compila con `build.ps1` → `dist\iTerm-W11-Setup-1.0.2.exe`.
+3. Ejecuta ese `.exe` para instalar o actualizar (conserva la configuración).
+4. Dentro de zsh, `itw update` trae los scripts de `main` (no depende de *Releases*).
 
 ### Convenciones
 
@@ -352,8 +357,7 @@ Eso se ha ido validando en el PC del usuario.
 - El instalador **no está firmado**: SmartScreen muestra un aviso la primera vez.
 - La app portable de Windows Terminal **no se actualiza sola**: hay que volver a ejecutar el instalador.
 - Sólo distribuciones con `apt` (Ubuntu, Debian) se configuran automáticamente.
-- Desde el entorno de desarrollo (Claude Code en la nube) no se pueden crear *Releases* de GitHub:
-  las publica el dueño del repositorio a mano.
+- No hay *Releases* en GitHub: el `.exe` sólo existe en el PC donde se compila con `build.ps1`.
 
 ---
 
@@ -373,3 +377,4 @@ Eso se ha ido validando en el PC del usuario.
 | 2026-11-30 | **Instalador gráfico** (`iTerm-W11-Setup.exe`, NSIS) — v1.0.0 |
 | 2026-11-30 | Fondo sólido **#181818** como Claude Code; `itw background` — v1.0.1 |
 | 2026-12-03 | `build.ps1` para compilar el instalador en Windows |
+| 2026-12-03 | Sin *Releases* en GitHub: el instalador se compila siempre en local, en el PC |

@@ -186,6 +186,8 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 `build.ps1` instala NSIS con `winget` si no lo tienes, compila `installer\iTerm-W11.nsi` y abre el Explorador con
 `dist\iTerm-W11-Setup-<versión>.exe`. La versión sale del archivo `VERSION`.
 
+El instalador se compila **siempre en local**: no se publican *Releases* en GitHub.
+
 ## Estructura
 
 ```
