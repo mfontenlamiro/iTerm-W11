@@ -333,6 +333,31 @@ def apply_appearance(bg=None, quiet=False):
         print(f"{C['g']}  ✔ Background: {bg}{C['0']}")
 
 
+WINDOW_MODES = {'tabs': 'useExisting', 'new': 'useNew'}
+
+
+def window_mode(mode=None):
+    """Read (mode=None) or set how the app opens: 'tabs' = a tab in the open window, 'new' = a new window."""
+    current = None
+    for path in settings_paths():
+        try:
+            with open(path, encoding='utf-8-sig') as f:
+                s = load_jsonc(f.read())
+        except Exception as e:  # noqa: BLE001
+            print(f"{C['y']}  could not read {path}: {e}{C['0']}"); continue
+        wb = s.get('windowingBehavior', 'useNew')
+        current = 'new' if wb == 'useNew' else 'tabs'
+        if mode is None:
+            continue
+        s['windowingBehavior'] = WINDOW_MODES[mode]
+        tmp = path + '.itw-tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(s, f, ensure_ascii=False, indent=4)
+        os.replace(tmp, path)
+        current = mode
+    return current
+
+
 def sync(items, quiet=False):
     write_ssh_config(items)
     sync_terminal(items, quiet)
@@ -909,6 +934,13 @@ def main(argv):
         if v and v != 'scheme' and not re.fullmatch(r'#?[0-9a-fA-F]{6}', v):
             die('background must be a color like #181818, "claude" or "scheme"')
         apply_appearance(None if v is None else (v if v == 'scheme' else '#' + v.lstrip('#').upper()))
+    elif cmd == '_window':                                 # used by `itw window`
+        if args and args[0] not in WINDOW_MODES:
+            die('use: tabs or new')
+        mode = window_mode(args[0] if args else None)
+        if mode is None:
+            die('the app settings.json was not found')
+        print(mode)
     elif cmd == '_names':                                  # for zsh completion
         for m in items:
             print(f"{m['nombre']}:{m.get('icono', '')} {target(m)} {m.get('descripcion', '')}".rstrip())

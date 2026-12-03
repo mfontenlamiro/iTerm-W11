@@ -34,6 +34,8 @@ param(
     [switch]$SkipPowerShellProfile,
     [switch]$UseSystemTerminal,           # configure the system Windows Terminal instead of installing the separate app
     [switch]$NoDesktopShortcut,
+    [ValidateSet('', 'tabs', 'new')]
+    [string]$WindowMode = '',             # 'tabs' = reopening the app adds a tab to the open window · 'new' = a new window
     [switch]$NoContextMenu,               # do not add "Open in iTerm-W11" to the Explorer right-click menu
     [switch]$PauseAtEnd                   # used by iTerm-W11-Setup.exe: wait for Enter before closing the window
 )
@@ -323,6 +325,7 @@ if (-not $SkipTerminal) {
             Write-Step 'Configuring the iTerm-W11 app'
             # Hotkey: Alt+` (the key left of 1), so it does not clash with Win+` of Windows' Terminal
             $cfgArgs += @('-SettingsPath', $AppSettings, '-Standalone', '-HotkeyKeys', 'alt+sc(41)')
+            if ($WindowMode) { $cfgArgs += @('-WindowMode', $WindowMode) }
             if (-not $SkipPowerShellProfile) { $cfgArgs += @('-PowerShellProfileScript', $PsProfileScript) }
             Invoke-Native { & $pwshPath @cfgArgs }
 

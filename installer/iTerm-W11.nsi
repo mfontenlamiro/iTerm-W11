@@ -110,6 +110,9 @@ SectionEnd
 Section "Right-click menu (Open in iTerm-W11)" SecContext
 SectionEnd
 
+Section "Open as tabs in one window" SecTabs
+SectionEnd
+
 Section "PowerShell tab with Oh My Posh" SecPwsh
 SectionEnd
 
@@ -124,6 +127,11 @@ Section "-Run setup" SecRun
   ${EndIf}
   ${IfNot} ${SectionIsSelected} ${SecContext}
     StrCpy $SetupArgs "$SetupArgs -NoContextMenu"
+  ${EndIf}
+  ${If} ${SectionIsSelected} ${SecTabs}
+    StrCpy $SetupArgs "$SetupArgs -WindowMode tabs"
+  ${Else}
+    StrCpy $SetupArgs "$SetupArgs -WindowMode new"
   ${EndIf}
   ${IfNot} ${SectionIsSelected} ${SecPwsh}
     StrCpy $SetupArgs "$SetupArgs -SkipPowerShellProfile"
@@ -157,6 +165,7 @@ SectionEnd
   !insertmacro MUI_DESCRIPTION_TEXT ${SecCore}    "The iTerm-W11 app, WSL2 + Ubuntu, zsh + Oh My Zsh + Powerlevel10k, iTerm2-style tools and SSH Machines."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "An iTerm-W11 shortcut on the desktop (there is always one in the Start menu)."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecContext} "'Open in iTerm-W11' when you right-click a folder, the inside of a folder or a drive in Explorer (Windows 11: under Show more options)."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecTabs}    "Opening iTerm-W11 again (Start menu, desktop, right-click menu) adds a tab to the open window. Unchecked: a new window every time. Change it later with 'itw window tabs|new'."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPwsh}    "A 'PowerShell (Oh My Posh)' tab with a Powerlevel10k-like prompt (installs PowerShell 7, Oh My Posh, fzf, zoxide)."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecSchemes} "Download the ~450 color schemes of the iTerm2-Color-Schemes project (4 are always included)."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END

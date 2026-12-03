@@ -32,6 +32,8 @@ param(
     [string]$PowerShellProfileScript,      # si se indica: perfil "PowerShell (Oh My Posh)" que carga este script
     [switch]$Standalone,                   # app independiente: sin perfiles automáticos duplicados
     [string]$Background = '#181818',       # fondo sólido de todas las pestañas (el de Claude Code); '' = el del esquema
+    [ValidateSet('', 'tabs', 'new')]
+    [string]$WindowMode = '',              # 'tabs' = abrir como pestaña en la ventana abierta · 'new' = ventana nueva · '' = no tocar
     [string]$Msys2Root                     # carpeta de MSYS2 (por defecto se busca: C:\msys64, scoop...); 'none' = sin pestaña MSYS2
 )
 
@@ -247,6 +249,10 @@ function Merge-Globals($Settings) {
     Set-Prop $Settings 'focusFollowMouse' $true                   # "Focus follows mouse"
     Set-Prop $Settings 'firstWindowPreference' 'persistedWindowLayout'  # restaurar ventanas/paneles (Window Arrangements)
     Set-Prop $Settings 'tabSwitcherMode' 'mru'                    # Ctrl+Tab en orden de uso, como iTerm2
+    # Al abrir la app otra vez (menú Inicio, escritorio, botón derecho): pestaña en la ventana abierta o ventana nueva.
+    # Es "Inicio → Comportamiento de nueva instancia" en la configuración de la app.
+    if ($WindowMode -eq 'tabs') { Set-Prop $Settings 'windowingBehavior' 'useExisting' }
+    elseif ($WindowMode -eq 'new') { Set-Prop $Settings 'windowingBehavior' 'useNew' }
     Set-Prop $Settings 'useAcrylicInTabRow' $false
     if ($Background) {
         # Tema de ventana: barra de pestañas del mismo color que el fondo

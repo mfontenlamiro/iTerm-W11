@@ -39,6 +39,18 @@ case ${1:-help} in
       *) ~/.iterm-w11/bin/machines _appearance "$2" && echo "  The app updates by itself (if not, close and reopen it)." ;;
     esac
     ;;
+  window|windows)
+    # How the app opens (Start menu, desktop, right-click menu): itw window [tabs|new]
+    case ${2:-} in
+      '') mode=$(~/.iterm-w11/bin/machines _window) || exit 1
+          echo "Current: $mode"
+          echo "Usage: itw window tabs   (open a new tab in the window that is already open)"
+          echo "       itw window new    (open a new window every time)"; exit 0 ;;
+      tabs|tab) ~/.iterm-w11/bin/machines _window tabs >/dev/null && echo "✔ The app now opens new tabs in the open window" ;;
+      new|window) ~/.iterm-w11/bin/machines _window new >/dev/null && echo "✔ The app now opens a new window every time" ;;
+      *) echo "Usage: itw window tabs | new"; exit 1 ;;
+    esac
+    ;;
   prompt)
     # Powerlevel10k styles: lean, classic, rainbow, pure (same as the `p10k configure` wizard with default answers)
     style=${2:-}
@@ -158,6 +170,7 @@ iTerm-W11 · iTerm2-style utilities (like iTerm2 > Utilities)
   itw update           Update iTerm-W11, Oh My Zsh, Powerlevel10k, plugins and Ubuntu
   itw doctor           Check that everything is installed correctly
   itw background claude  App background (#181818 like Claude Code, any #RRGGBB, or scheme)
+  itw window tabs      Open the app as a tab of the open window (or: itw window new)
   itw prompt rainbow   Prompt style: rainbow · classic · lean · pure · wizard
   itw prompt colors    Show the 256 colors · itw prompt color dir 31 = folder color
 H

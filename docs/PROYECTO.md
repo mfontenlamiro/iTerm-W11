@@ -79,6 +79,7 @@ No es un port de iTerm2 ni está afiliado a él: es una integración de herramie
    - **iTerm-W11** (obligatorio)
    - **Desktop shortcut**
    - **Right-click menu (Open in iTerm-W11)**
+   - **Open as tabs in one window** (sin marcar: una ventana nueva cada vez)
    - **PowerShell tab with Oh My Posh**
    - **All ~450 iTerm2 color schemes** (opcional)
 3. Se abre una **consola** que hace el trabajo. La primera vez:
@@ -108,7 +109,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 **Opciones de `install.ps1`:** `-ColorScheme <nombre>`, `-AllSchemes`, `-Distro <distro>`,
-`-UseSystemTerminal` (configura el Terminal de Windows en vez de la app aparte), `-NoDesktopShortcut`, `-NoContextMenu`,
+`-UseSystemTerminal` (configura el Terminal de Windows en vez de la app aparte), `-NoDesktopShortcut`, `-NoContextMenu`, `-WindowMode tabs|new`,
 `-SkipPackages`, `-SkipFonts`, `-SkipWSL`, `-SkipTerminal`, `-SkipPowerShellProfile`, `-PauseAtEnd`.
 
 **Códigos de salida:** `0` terminado · `3010` hay que reiniciar Windows · `1` error.
@@ -204,6 +205,7 @@ itw prompt color dir 31                               # color de un segmento (os
 itw prompt color vivid                                # colores vivos de Rainbow (celeste / verde / amarillo)
 itw prompt color reset
 itw background claude | '#1e1e2e' | scheme            # fondo de la app (#181818 por defecto)
+itw window tabs | new                                 # al abrir la app otra vez: pestaña en la ventana abierta o ventana nueva
 ```
 
 Los comandos anteriores al actual se muestran compactos (`❯ comando`, *transient prompt*) para que no
@@ -388,3 +390,4 @@ Eso se ha ido validando en el PC del usuario.
 | 2026-12-03 | Sin *Releases* en GitHub: el instalador se compila siempre en local, en el PC |
 | 2026-12-03 | Pestaña **MSYS2 UCRT64** dentro de la app si MSYS2 está instalado |
 | 2026-12-03 | **Open in iTerm-W11** en el menú del botón derecho del Explorador |
+| 2026-12-03 | Opción **pestañas o ventanas nuevas** (instalador, `itw window`, `windowingBehavior`) |
