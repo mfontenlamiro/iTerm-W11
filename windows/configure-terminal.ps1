@@ -6,6 +6,8 @@
 .DESCRIPTION
     Fusiona (sin borrar lo tuyo) en settings.json:
       - Perfil "zsh (Oh My Zsh)" para WSL, por defecto, con MesloLGS NF.
+      - Si MSYS2 está instalado: perfil "MSYS2 UCRT64" (la misma consola que
+        abre el acceso directo UCRT64, pero dentro de la app).
       - Esquemas de color (iTerm2 Default, Dracula, Tokyo Night, Catppuccin Mocha
         y, con -AllSchemes, los ~450 de iTerm2-Color-Schemes).
       - Hotkey Window (Quake), paneles con el directorio actual, Broadcast Input,
@@ -29,13 +31,27 @@ param(
     [string]$HotkeyKeys = 'win+sc(41)',    # tecla de la Hotkey Window
     [string]$PowerShellProfileScript,      # si se indica: perfil "PowerShell (Oh My Posh)" que carga este script
     [switch]$Standalone,                   # app independiente: sin perfiles automáticos duplicados
-    [string]$Background = '#181818'        # fondo sólido de todas las pestañas (el de Claude Code); '' = el del esquema
+    [string]$Background = '#181818',       # fondo sólido de todas las pestañas (el de Claude Code); '' = el del esquema
+    [string]$Msys2Root                     # carpeta de MSYS2 (por defecto se busca: C:\msys64, scoop...); 'none' = sin pestaña MSYS2
 )
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path $PSScriptRoot -Parent
 $ProfileGuid = '{6f3c2b1e-8d4a-4f0e-9c7b-2a1d5e9f0c11}'
 $PwshGuid    = '{6f3c2b1e-8d4a-4f0e-9c7b-2a1d5e9f0c12}'
+$Msys2Guid   = '{6f3c2b1e-8d4a-4f0e-9c7b-2a1d5e9f0c13}'
+
+# Carpeta de MSYS2 (la que contiene msys2_shell.cmd), o $null si no está instalado
+function Find-Msys2 {
+    if ($Msys2Root -eq 'none') { return $null }
+    $candidates = @($Msys2Root, $env:MSYS2_ROOT, 'C:\msys64', 'C:\tools\msys64',
+                    (Join-Path $env:USERPROFILE 'scoop\apps\msys2\current'),
+                    (Join-Path $env:LOCALAPPDATA 'Programs\msys64'))
+    foreach ($d in $candidates) {
+        if ($d -and (Test-Path (Join-Path $d 'msys2_shell.cmd'))) { return (Resolve-Path $d).Path }
+    }
+    return $null
+}
 
 function Set-Prop($Obj, [string]$Name, $Value) {
     if ($Obj.PSObject.Properties[$Name]) { $Obj.$Name = $Value }
@@ -186,7 +202,7 @@ function Merge-Profiles($Settings, [string]$SchemeName) {
         historySize          = 100000                              # "Unlimited scrollback" (casi)
         hidden               = $false
     }
-    $list = @(Get-Prop $profiles 'list' | Where-Object { $_ -and (Get-Prop $_ 'guid') -notin $ProfileGuid, $PwshGuid })
+    $list = @(Get-Prop $profiles 'list' | Where-Object { $_ -and (Get-Prop $_ 'guid') -notin $ProfileGuid, $PwshGuid, $Msys2Guid })
     # Ocultar el perfil automático de esa distro para no ver "Ubuntu" dos veces
     foreach ($p in $list) {
         if ((Get-Prop $p 'source') -eq 'Windows.Terminal.Wsl' -and (Get-Prop $p 'name') -eq $Distro) { Set-Prop $p 'hidden' $true }
@@ -203,6 +219,23 @@ function Merge-Profiles($Settings, [string]$SchemeName) {
             colorScheme = $SchemeName
             hidden      = $false
         }
+    }
+    $msys2 = Find-Msys2
+    if ($msys2) {
+        # MSYS2 UCRT64 (bash con pacman, gcc, make, git...) en una pestaña de la app.
+        # -defterm: usa esta pestaña en vez de abrir mintty · -here: arranca en startingDirectory
+        $icon = Join-Path $msys2 'ucrt64.ico'
+        $ours += [pscustomobject][ordered]@{
+            guid              = $Msys2Guid
+            name              = 'MSYS2 UCRT64'
+            commandline       = "`"$(Join-Path $msys2 'msys2_shell.cmd')`" -defterm -here -no-start -ucrt64 -shell bash"
+            startingDirectory = '%USERPROFILE%'
+            icon              = $(if (Test-Path $icon) { $icon } else { [char]::ConvertFromUtf32(0x1F6E0) })   # 🛠
+            colorScheme       = $SchemeName
+            font              = [pscustomobject]@{ face = $FontFace; size = $FontSize }
+            hidden            = $false
+        }
+        Write-Host "    [ok] MSYS2 found: $msys2 -> 'MSYS2 UCRT64' tab" -ForegroundColor Green
     }
     Set-Prop $profiles 'list' ($ours + $list)
     Set-Prop $Settings 'defaultProfile' $ProfileGuid

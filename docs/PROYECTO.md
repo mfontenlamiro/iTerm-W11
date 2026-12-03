@@ -213,6 +213,9 @@ se descoloquen al cambiar el tamaño de la ventana.
 - **Alertas**: si un comando tarda más de 30 s → parpadeo + notificación de Windows
   (`ITW_NOTIFY_AFTER=60` en `~/.zshrc.local` para cambiarlo; `0` lo desactiva).
 - **Pestaña PowerShell (Oh My Posh)**: prompt tipo Powerlevel10k, autosugerencias, `z`, `Ctrl+R` con fzf.
+- **Pestaña MSYS2 UCRT64**: si MSYS2 está instalado (`C:\msys64`, scoop…), el instalador añade al menú ▾ la
+  misma consola UCRT64 (bash con pacman, gcc, make, git…), pero dentro de la app en vez de en mintty.
+  Otra carpeta: `-Msys2Root D:\msys64` en `configure-terminal.ps1`; `-Msys2Root none` la quita.
 - **Plugins de Oh My Zsh**: git, sudo, extract, colored-man-pages, command-not-found, copypath, copyfile,
   web-search, zsh-autosuggestions, zsh-syntax-highlighting, history-substring-search, zsh-completions,
   fzf, zoxide, tmux. Además `eza` (ls con iconos) y `bat`.
@@ -378,3 +381,4 @@ Eso se ha ido validando en el PC del usuario.
 | 2026-11-30 | Fondo sólido **#181818** como Claude Code; `itw background` — v1.0.1 |
 | 2026-12-03 | `build.ps1` para compilar el instalador en Windows |
 | 2026-12-03 | Sin *Releases* en GitHub: el instalador se compila siempre en local, en el PC |
+| 2026-12-03 | Pestaña **MSYS2 UCRT64** dentro de la app si MSYS2 está instalado |
