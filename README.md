@@ -172,10 +172,23 @@ En el menú ▾ de la app hay un perfil **PowerShell (Oh My Posh)**: PowerShell 
   ```
 - **Atajos:** en la app, Configuración (`Ctrl+,`) → Acciones (los de iTerm-W11 empiezan por `User.itw.`).
 
+## Compilar el instalador (Setup.exe) en tu PC
+
+```powershell
+git clone https://github.com/mfontenlamiro/iTerm-W11.git
+cd iTerm-W11
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+`build.ps1` instala NSIS con `winget` si no lo tienes, compila `installer\iTerm-W11.nsi` y abre el Explorador con
+`dist\iTerm-W11-Setup-<versión>.exe`. La versión sale del archivo `VERSION`.
+
 ## Estructura
 
 ```
 install.ps1                     instalador principal (Windows PowerShell 5.1+)
+build.ps1                       compila el instalador gráfico (dist\iTerm-W11-Setup-<versión>.exe)
+installer/iTerm-W11.nsi         script del instalador (NSIS)
 bootstrap.ps1                   instalación en una línea
 windows/configure-terminal.ps1  escribe la config "tipo iTerm2" (en la app, o en el Terminal de Windows con -UseSystemTerminal)
 windows/powershell-profile.ps1  perfil de PowerShell 7

@@ -8,3 +8,5 @@ wsl/**      text eol=lf
 *.json      text eol=lf
 *.ico       binary
 *.png       binary
+VERSION     text eol=lf
+*.nsi       text eol=crlf
