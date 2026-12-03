@@ -34,6 +34,7 @@ param(
     [switch]$SkipPowerShellProfile,
     [switch]$UseSystemTerminal,           # configure the system Windows Terminal instead of installing the separate app
     [switch]$NoDesktopShortcut,
+    [switch]$NoContextMenu,               # do not add "Open in iTerm-W11" to the Explorer right-click menu
     [switch]$PauseAtEnd                   # used by iTerm-W11-Setup.exe: wait for Enter before closing the window
 )
 
@@ -272,6 +273,26 @@ function Install-ItwApp {
     Write-Ok "Windows Terminal $version in $AppDir"
 }
 
+# Explorer right-click menu: "Open in iTerm-W11" on a folder, a folder's background and a drive.
+# Per user (HKCU\Software\Classes), no admin needed. On Windows 11 it is under "Show more options".
+$ContextMenuKeys = @('Directory\shell\iTerm-W11', 'Directory\Background\shell\iTerm-W11', 'Drive\shell\iTerm-W11')
+function Set-ItwContextMenu {
+    $icon = Join-Path $AppHome 'iterm-w11.ico'
+    foreach ($k in $ContextMenuKeys) {
+        $key = "HKCU:\Software\Classes\$k"
+        # %V = the folder. A drive is "C:\": a backslash before the closing quote would escape it,
+        # so drives get "%V." ("C:\." = the same folder)
+        $dir = if ($k -like 'Drive*') { '"%V."' } else { '"%V"' }
+        New-Item -Path "$key\command" -Force | Out-Null
+        Set-ItemProperty -Path $key -Name '(default)' -Value 'Open in iTerm-W11'
+        Set-ItemProperty -Path $key -Name 'Icon' -Value $icon
+        Set-ItemProperty -Path "$key\command" -Name '(default)' -Value "`"$AppExe`" -d $dir"
+    }
+}
+function Remove-ItwContextMenu {
+    foreach ($k in $ContextMenuKeys) { Remove-Item "HKCU:\Software\Classes\$k" -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
 function New-ItwShortcut([string]$Path) {
     $ws = New-Object -ComObject WScript.Shell
     $lnk = $ws.CreateShortcut($Path)
@@ -312,6 +333,12 @@ if (-not $SkipTerminal) {
             if (-not $NoDesktopShortcut -and $desktop) {
                 New-ItwShortcut (Join-Path $desktop 'iTerm-W11.lnk')
                 Write-Ok 'Desktop shortcut: iTerm-W11'
+            }
+            if ($NoContextMenu) {
+                Remove-ItwContextMenu
+            } else {
+                Set-ItwContextMenu
+                Write-Ok 'Right-click menu: "Open in iTerm-W11" (Windows 11: Show more options)'
             }
         }
         if ($LASTEXITCODE -ne 0) { Write-Note 'The terminal settings did not finish correctly (see the message above).' }

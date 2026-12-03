@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Uninstalls iTerm-W11 (does not uninstall PowerShell 7 or WSL/Ubuntu).
-    - Deletes the iTerm-W11 app and its shortcuts.
+    - Deletes the iTerm-W11 app, its shortcuts and its right-click menu entry.
     - If you used -UseSystemTerminal: restores the original Windows Terminal settings.json.
     - Removes the iTerm-W11 line from your PowerShell profile (if it was added).
     - Inside WSL (unless -KeepWSL): restores your previous .zshrc (if any) and deletes
@@ -23,6 +23,11 @@ $desktop = [Environment]::GetFolderPath('Desktop')
 if ($desktop) { $links += Join-Path $desktop 'iTerm-W11.lnk' }
 foreach ($lnk in $links) {
     if (Test-Path $lnk) { Remove-Item $lnk -Force; Write-Host "[ok] deleted $lnk" }
+}
+# "Open in iTerm-W11" in the Explorer right-click menu
+foreach ($k in 'Directory\shell\iTerm-W11', 'Directory\Background\shell\iTerm-W11', 'Drive\shell\iTerm-W11') {
+    $key = "HKCU:\Software\Classes\$k"
+    if (Test-Path $key) { Remove-Item $key -Recurse -Force; Write-Host "[ok] deleted the right-click menu entry ($k)" }
 }
 $appDir = Join-Path $appHome 'app'
 if (Test-Path $appDir) { Remove-Item $appDir -Recurse -Force; Write-Host "[ok] deleted the app ($appDir)" }

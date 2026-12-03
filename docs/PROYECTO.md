@@ -78,6 +78,7 @@ No es un port de iTerm2 ni está afiliado a él: es una integración de herramie
 2. Asistente: *Welcome → Components → Install → Finish*. Componentes:
    - **iTerm-W11** (obligatorio)
    - **Desktop shortcut**
+   - **Right-click menu (Open in iTerm-W11)**
    - **PowerShell tab with Oh My Posh**
    - **All ~450 iTerm2 color schemes** (opcional)
 3. Se abre una **consola** que hace el trabajo. La primera vez:
@@ -107,7 +108,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 **Opciones de `install.ps1`:** `-ColorScheme <nombre>`, `-AllSchemes`, `-Distro <distro>`,
-`-UseSystemTerminal` (configura el Terminal de Windows en vez de la app aparte), `-NoDesktopShortcut`,
+`-UseSystemTerminal` (configura el Terminal de Windows en vez de la app aparte), `-NoDesktopShortcut`, `-NoContextMenu`,
 `-SkipPackages`, `-SkipFonts`, `-SkipWSL`, `-SkipTerminal`, `-SkipPowerShellProfile`, `-PauseAtEnd`.
 
 **Códigos de salida:** `0` terminado · `3010` hay que reiniciar Windows · `1` error.
@@ -213,6 +214,9 @@ se descoloquen al cambiar el tamaño de la ventana.
 - **Alertas**: si un comando tarda más de 30 s → parpadeo + notificación de Windows
   (`ITW_NOTIFY_AFTER=60` en `~/.zshrc.local` para cambiarlo; `0` lo desactiva).
 - **Pestaña PowerShell (Oh My Posh)**: prompt tipo Powerlevel10k, autosugerencias, `z`, `Ctrl+R` con fzf.
+- **Menú del botón derecho**: en el Explorador, clic derecho sobre una carpeta, dentro de una carpeta o
+  sobre una unidad → **Open in iTerm-W11** abre la app (pestaña zsh) en esa carpeta. En Windows 11 está en
+  **Mostrar más opciones** (`Shift+F10`): el menú nuevo sólo admite apps empaquetadas y firmadas.
 - **Pestaña MSYS2 UCRT64**: si MSYS2 está instalado (`C:\msys64`, scoop…), el instalador añade al menú ▾ la
   misma consola UCRT64 (bash con pacman, gcc, make, git…), pero dentro de la app en vez de en mintty.
   Otra carpeta: `-Msys2Root D:\msys64` en `configure-terminal.ps1`; `-Msys2Root none` la quita.
@@ -238,6 +242,7 @@ se descoloquen al cambiar el tamaño de la ventana.
 | `%USERPROFILE%\.iterm-w11\powershell-profile.ps1` | Perfil de la pestaña PowerShell (no toca tu `$PROFILE`) |
 | `%LOCALAPPDATA%\Microsoft\Windows\Fonts\MesloLGS NF *.ttf` | Fuente (instalada por usuario) |
 | `HKCU\…\Uninstall\iTerm-W11` | Entrada en *Aplicaciones* |
+| `HKCU\Software\Classes\{Directory,Directory\Background,Drive}\shell\iTerm-W11` | Menú del botón derecho |
 
 ### Ubuntu (WSL)
 
@@ -382,3 +387,4 @@ Eso se ha ido validando en el PC del usuario.
 | 2026-12-03 | `build.ps1` para compilar el instalador en Windows |
 | 2026-12-03 | Sin *Releases* en GitHub: el instalador se compila siempre en local, en el PC |
 | 2026-12-03 | Pestaña **MSYS2 UCRT64** dentro de la app si MSYS2 está instalado |
+| 2026-12-03 | **Open in iTerm-W11** en el menú del botón derecho del Explorador |
