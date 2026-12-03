@@ -14,6 +14,9 @@ App iTerm-W11     ──►  WSL2 (Ubuntu)  ──►  zsh + Oh My Zsh + Powerle
      marcas, temas de iTerm2, Sixel              fzf, zoxide, imgcat, it2copy, it2dl...
 ```
 
+
+📘 **Documentación completa del proyecto** (arquitectura, comandos, archivos, decisiones técnicas, desarrollo): [`docs/PROYECTO.md`](docs/PROYECTO.md)
+
 ## Instalación
 
 En **PowerShell** (no hace falta abrirlo como administrador; pedirá permiso sólo para instalar WSL):
@@ -199,7 +202,8 @@ assets/                         icono de la app
 wsl/setup-zsh.sh                instala zsh + Oh My Zsh + P10k + plugins en WSL
 wsl/zshrc                       ~/.zshrc
 wsl/zsh/iterm-w11.zsh           Shell Integration con Windows Terminal + hábitos de macOS
-wsl/bin/                        imgcat, imgls, it2copy, it2paste, it2dl, it2ul, it2notify, ...
+wsl/bin/                        imgcat, imgls, it2copy, it2paste, it2dl, it2ul, it2notify, itw, machines, ...
+docs/PROYECTO.md                documento completo del proyecto
 fragments/                      ejemplo de "Dynamic Profiles"
 layouts/                        ejemplo de "Window Arrangement"
 ```
