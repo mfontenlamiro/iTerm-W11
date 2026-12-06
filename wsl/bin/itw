@@ -59,6 +59,8 @@ case ${1:-help} in
       echo "✔ Already logged in to GitHub as $(gh api user -q .login 2>/dev/null)"
     else
       echo "A code will appear: copy it, press Enter and paste it in the browser page that opens."
+      # gh opens the browser with $BROWSER; without wslu it finds none, so use Windows' default browser
+      command -v "${BROWSER:-wslview}" >/dev/null || export BROWSER=$HOME/.iterm-w11/bin/itw-browser
       gh auth login -h github.com -p https -w || exit 1
     fi
     # git asks gh for the login from now on (what `gh auth setup-git` does)

@@ -97,9 +97,11 @@ if (( $+commands[wslview] )); then
   alias open='wslview'
   export BROWSER=wslview
 else
+  # Sin wslu: itw-browser abre las URL con el navegador de Windows (gh auth login, etc.)
+  export BROWSER=itw-browser
   open() {
     local t=${1:-.}
-    if [[ $t == *://* ]]; then cmd.exe /c start "" "$t" 2>/dev/null
+    if [[ $t == *://* ]]; then itw-browser "$t"
     else explorer.exe "$(wslpath -w "$t")"; true; fi
   }
 fi

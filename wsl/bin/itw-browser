@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# itw-browser — abre una URL (o archivo) con el navegador / la app por defecto de Windows.
+# Sirve como $BROWSER (gh, git, python -m webbrowser...) aunque no esté instalado wslu.
+[[ $# -gt 0 ]] || { echo "usage: itw-browser URL" >&2; exit 1; }
+for t in "$@"; do
+  if [[ $t != *://* && -e $t ]]; then t=$(wslpath -w "$t"); fi
+  # rundll32 no pasa por cmd.exe (los & y % de las URL no se rompen) y devuelve 0
+  if ! rundll32.exe url.dll,FileProtocolHandler "$t" 2>/dev/null; then
+    explorer.exe "$t" 2>/dev/null   # explorer.exe siempre devuelve 1: no es un error
+  fi
+done
+exit 0
