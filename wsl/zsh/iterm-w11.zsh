@@ -7,6 +7,10 @@ typeset -U path
 path=("$ITW_HOME/bin" "$HOME/.local/bin" $path)
 
 zmodload zsh/datetime
+
+# Usuario / contraseña de git (https): muestra un * por cada carácter (el de git no muestra nada).
+# Para no tener que escribirlos nunca: `itw github` (inicia sesión una vez con el navegador).
+[[ -z ${GIT_ASKPASS:-} && -x $ITW_HOME/bin/itw-askpass ]] && export GIT_ASKPASS=$ITW_HOME/bin/itw-askpass
 autoload -Uz add-zsh-hook
 
 # ------------------------------------------------------------------ historial

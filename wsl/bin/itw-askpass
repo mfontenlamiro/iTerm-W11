@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# itw-askpass — prompt de usuario / contraseña para git (GIT_ASKPASS) que muestra
+# un * por cada carácter escrito (el de git no muestra nada). Backspace borra.
+# git lo llama con el texto del prompt y lee la respuesta de stdout.
+prompt=${1:-Password: }
+exec 3<>/dev/tty 2>/dev/null || exit 1
+saved=$(stty -g <&3 2>/dev/null)
+trap '[[ -n $saved ]] && stty "$saved" <&3 2>/dev/null' EXIT
+trap 'printf "\n" >&3; exit 130' INT TERM
+printf '%s' "$prompt" >&3
+shopt -s nocasematch
+if [[ $prompt == *password* || $prompt == *passphrase* || $prompt == *token* ]]; then
+  secret=''
+  while IFS= read -r -s -n1 -u 3 c; do
+    case $c in
+      '') break ;;                                   # Enter
+      $'\x7f'|$'\b') [[ -n $secret ]] && { secret=${secret%?}; printf '\b \b' >&3; } ;;
+      $'\x15') printf '%*s' "${#secret}" '' | tr ' ' '\b' >&3; printf '%*s' "${#secret}" '' >&3
+               printf '%*s' "${#secret}" '' | tr ' ' '\b' >&3; secret='' ;;   # Ctrl+U: clear
+      *) secret+=$c; printf '*' >&3 ;;
+    esac
+  done
+  printf '\n' >&3
+  printf '%s\n' "$secret"
+else
+  IFS= read -r -u 3 answer
+  printf '%s\n' "$answer"
+fi

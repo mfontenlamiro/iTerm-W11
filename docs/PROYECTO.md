@@ -225,6 +225,11 @@ se descoloquen al cambiar el tamaño de la ventana.
 - **Plugins de Oh My Zsh**: git, sudo, extract, colored-man-pages, command-not-found, copypath, copyfile,
   web-search, zsh-autosuggestions, zsh-syntax-highlighting, history-substring-search, zsh-completions,
   fzf, zoxide, tmux. Además `eza` (ls con iconos) y `bat`.
+- **GitHub sin contraseñas**: `itw github` instala GitHub CLI (`gh`), inicia sesión una vez en el
+  navegador y configura git para usar esa sesión: `push`, `pull` y `clone` dejan de pedir usuario y
+  contraseña. (GitHub no acepta la contraseña de la cuenta en git, sólo tokens.)
+- **Contraseñas visibles como `*`**: el prompt de usuario / contraseña de git (https) muestra un `*` por
+  carácter (`itw-askpass`, vía `GIT_ASKPASS`; Backspace borra, Ctrl+U vacía).
 - **Diagnóstico**: `itw doctor`.
 
 ---
@@ -391,3 +396,4 @@ Eso se ha ido validando en el PC del usuario.
 | 2026-12-03 | Pestaña **MSYS2 UCRT64** dentro de la app si MSYS2 está instalado |
 | 2026-12-03 | **Open in iTerm-W11** en el menú del botón derecho del Explorador |
 | 2026-12-03 | Opción **pestañas o ventanas nuevas** (instalador, `itw window`, `windowingBehavior`) |
+| 2026-12-06 | `itw github` (login de GitHub una vez) y contraseñas de git visibles como `*` |

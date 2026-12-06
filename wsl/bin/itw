@@ -39,6 +39,38 @@ case ${1:-help} in
       *) ~/.iterm-w11/bin/machines _appearance "$2" && echo "  The app updates by itself (if not, close and reopen it)." ;;
     esac
     ;;
+  github|gh)
+    # Log in to GitHub once (in the browser) and let git use that login: no more Username/Password prompts
+    if ! command -v gh >/dev/null; then
+      echo "↻ Installing GitHub CLI (gh)..."
+      if ! sudo apt-get install -y -qq gh >/dev/null 2>&1; then
+        # not in this Ubuntu: GitHub's official apt repository (https://cli.github.com)
+        kr=/etc/apt/keyrings/githubcli-archive-keyring.gpg
+        sudo mkdir -p -m 755 /etc/apt/keyrings &&
+          curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo tee "$kr" >/dev/null &&
+          sudo chmod go+r "$kr" &&
+          echo "deb [arch=$(dpkg --print-architecture) signed-by=$kr] https://cli.github.com/packages stable main" |
+            sudo tee /etc/apt/sources.list.d/github-cli.list >/dev/null &&
+          sudo apt-get update -qq && sudo apt-get install -y -qq gh >/dev/null
+      fi
+      command -v gh >/dev/null || { echo "✘ Could not install gh. Try: sudo apt install gh"; exit 1; }
+    fi
+    if gh auth status -h github.com >/dev/null 2>&1; then
+      echo "✔ Already logged in to GitHub as $(gh api user -q .login 2>/dev/null)"
+    else
+      echo "A code will appear: copy it, press Enter and paste it in the browser page that opens."
+      gh auth login -h github.com -p https -w || exit 1
+    fi
+    # git asks gh for the login from now on (what `gh auth setup-git` does)
+    gh auth setup-git -h github.com 2>/dev/null || {
+      git config --global --replace-all 'credential.https://github.com.helper' ''
+      git config --global --add 'credential.https://github.com.helper' '!gh auth git-credential'
+    }
+    if [[ -z $(git config --global user.name) ]]; then
+      n=$(gh api user -q '.name // .login' 2>/dev/null); [[ -n $n ]] && git config --global user.name "$n"
+    fi
+    echo "✔ git push / pull / clone to GitHub will not ask for a user or password again."
+    ;;
   window|windows)
     # How the app opens (Start menu, desktop, right-click menu): itw window [tabs|new]
     case ${2:-} in
@@ -144,6 +176,7 @@ VIVID
     chk "wslu (open/wslview)"            'command -v wslview'                 "sudo apt install wslu"
     chk "dialog (SSH forms)"             'command -v dialog'                  "sudo apt install dialog"
     chk "sshpass (Quick connect)"        'command -v sshpass'                 "sudo apt install sshpass"
+    chk "GitHub login for git"           'gh auth status -h github.com'       "itw github"
     ;;
   *)
     cat <<'H'
@@ -170,6 +203,7 @@ iTerm-W11 · iTerm2-style utilities (like iTerm2 > Utilities)
   itw update           Update iTerm-W11, Oh My Zsh, Powerlevel10k, plugins and Ubuntu
   itw doctor           Check that everything is installed correctly
   itw background claude  App background (#181818 like Claude Code, any #RRGGBB, or scheme)
+  itw github           Log in to GitHub once: git stops asking for user / password
   itw window tabs      Open the app as a tab of the open window (or: itw window new)
   itw prompt rainbow   Prompt style: rainbow · classic · lean · pure · wizard
   itw prompt colors    Show the 256 colors · itw prompt color dir 31 = folder color
