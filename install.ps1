@@ -277,11 +277,12 @@ function Install-ItwApp {
 
 # Explorer right-click menu: "Open in iTerm-W11" on a folder, a folder's background and a drive.
 # Per user (HKCU\Software\Classes), no admin needed. On Windows 11 it is under "Show more options".
-# Two entries: "Open in iTerm-W11" (zsh) and "Open PowerShell here in iTerm-W11", which always opens
-# as a NEW TAB of the open window (-w 0 new-tab), or opens the app if it is closed.
+# Two entries: "Open in iTerm-W11" (zsh) and "Open PowerShell here in iTerm-W11". Both always open
+# as a NEW TAB of the open window (-w 0 new-tab), or open the app if it is closed.
 $ContextMenuPlaces = @('Directory', 'Directory\Background', 'Drive')
 $ContextMenuKeys = foreach ($p in $ContextMenuPlaces) { "$p\shell\iTerm-W11"; "$p\shell\iTerm-W11-PowerShell" }
 $WinPowerShellGuid = '{61c54bbd-c2c6-5271-96e7-009a87ff44bf}'   # Windows Terminal's built-in "Windows PowerShell"
+$ItwZshGuid        = '{6f3c2b1e-8d4a-4f0e-9c7b-2a1d5e9f0c11}'   # "zsh (Oh My Zsh)" (windows\configure-terminal.ps1)
 $ItwPwshGuid       = '{6f3c2b1e-8d4a-4f0e-9c7b-2a1d5e9f0c12}'   # "PowerShell (Oh My Posh)" (windows\configure-terminal.ps1)
 function Set-ItwContextMenu {
     $icon = Join-Path $AppHome 'iterm-w11.ico'
@@ -294,7 +295,7 @@ function Set-ItwContextMenu {
         $dir = if ($p -eq 'Drive') { '"%V."' } else { '"%V"' }
         $entries = @(
             @{ Key = "$p\shell\iTerm-W11";            Text = 'Open in iTerm-W11';                 Icon = $icon
-               Cmd = "`"$AppExe`" -d $dir" },
+               Cmd = "`"$AppExe`" -w 0 new-tab -p `"$ItwZshGuid`" -d $dir" },
             @{ Key = "$p\shell\iTerm-W11-PowerShell"; Text = 'Open PowerShell here in iTerm-W11'; Icon = "$psExe,0"
                Cmd = "`"$AppExe`" -w 0 new-tab -p `"$psProfile`" -d $dir" }
         )

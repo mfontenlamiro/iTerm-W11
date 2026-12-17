@@ -217,8 +217,8 @@ se descoloquen al cambiar el tamaño de la ventana.
   (`ITW_NOTIFY_AFTER=60` en `~/.zshrc.local` para cambiarlo; `0` lo desactiva).
 - **Pestaña PowerShell (Oh My Posh)**: prompt tipo Powerlevel10k, autosugerencias, `z`, `Ctrl+R` con fzf.
 - **Menú del botón derecho**: en el Explorador, clic derecho sobre una carpeta, dentro de una carpeta o
-  sobre una unidad → **Open in iTerm-W11** abre la app (pestaña zsh) en esa carpeta, y **Open PowerShell here
-  in iTerm-W11** abre PowerShell en esa carpeta **como pestaña nueva** de la ventana abierta (o abre la app).
+  sobre una unidad → **Open in iTerm-W11** (zsh) y **Open PowerShell here in iTerm-W11** abren esa carpeta
+  **como pestaña nueva** de la ventana abierta (o abren la app si está cerrada).
   Usa la pestaña *PowerShell (Oh My Posh)* si se instaló; si no, *Windows PowerShell*. En Windows 11 está en
   **Mostrar más opciones** (`Shift+F10`): el menú nuevo sólo admite apps empaquetadas y firmadas.
 - **Pestaña MSYS2 UCRT64**: si MSYS2 está instalado (`C:\msys64`, scoop…), el instalador añade al menú ▾ la
@@ -399,4 +399,4 @@ Eso se ha ido validando en el PC del usuario.
 | 2026-12-03 | **Open in iTerm-W11** en el menú del botón derecho del Explorador |
 | 2026-12-03 | Opción **pestañas o ventanas nuevas** (instalador, `itw window`, `windowingBehavior`) |
 | 2026-12-06 | `itw github` (login de GitHub una vez) y contraseñas de git visibles como `*` |
-| 2026-12-17 | Botón derecho: **Open PowerShell here in iTerm-W11** (pestaña nueva en la ventana abierta) |
+| 2026-12-17 | Botón derecho: **Open PowerShell here in iTerm-W11**; las dos opciones abren una pestaña nueva en la ventana abierta |

@@ -164,7 +164,7 @@ SectionEnd
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecCore}    "The iTerm-W11 app, WSL2 + Ubuntu, zsh + Oh My Zsh + Powerlevel10k, iTerm2-style tools and SSH Machines."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "An iTerm-W11 shortcut on the desktop (there is always one in the Start menu)."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecContext} "'Open in iTerm-W11' and 'Open PowerShell here in iTerm-W11' (as a new tab) when you right-click a folder, the inside of a folder or a drive in Explorer (Windows 11: under Show more options)."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecContext} "'Open in iTerm-W11' (zsh) and 'Open PowerShell here in iTerm-W11', as a new tab, when you right-click a folder, the inside of a folder or a drive in Explorer (Windows 11: under Show more options)."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecTabs}    "Opening iTerm-W11 again (Start menu, desktop, right-click menu) adds a tab to the open window. Unchecked: a new window every time. Change it later with 'itw window tabs|new'."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPwsh}    "A 'PowerShell (Oh My Posh)' tab with a Powerlevel10k-like prompt (installs PowerShell 7, Oh My Posh, fzf, zoxide)."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecSchemes} "Download the ~450 color schemes of the iTerm2-Color-Schemes project (4 are always included)."
