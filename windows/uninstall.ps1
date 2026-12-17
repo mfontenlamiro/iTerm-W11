@@ -25,7 +25,8 @@ foreach ($lnk in $links) {
     if (Test-Path $lnk) { Remove-Item $lnk -Force; Write-Host "[ok] deleted $lnk" }
 }
 # "Open in iTerm-W11" in the Explorer right-click menu
-foreach ($k in 'Directory\shell\iTerm-W11', 'Directory\Background\shell\iTerm-W11', 'Drive\shell\iTerm-W11') {
+foreach ($k in 'Directory\shell\iTerm-W11', 'Directory\Background\shell\iTerm-W11', 'Drive\shell\iTerm-W11',
+              'Directory\shell\iTerm-W11-PowerShell', 'Directory\Background\shell\iTerm-W11-PowerShell', 'Drive\shell\iTerm-W11-PowerShell') {
     $key = "HKCU:\Software\Classes\$k"
     if (Test-Path $key) { Remove-Item $key -Recurse -Force; Write-Host "[ok] deleted the right-click menu entry ($k)" }
 }

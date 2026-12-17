@@ -277,18 +277,34 @@ function Install-ItwApp {
 
 # Explorer right-click menu: "Open in iTerm-W11" on a folder, a folder's background and a drive.
 # Per user (HKCU\Software\Classes), no admin needed. On Windows 11 it is under "Show more options".
-$ContextMenuKeys = @('Directory\shell\iTerm-W11', 'Directory\Background\shell\iTerm-W11', 'Drive\shell\iTerm-W11')
+# Two entries: "Open in iTerm-W11" (zsh) and "Open PowerShell here in iTerm-W11", which always opens
+# as a NEW TAB of the open window (-w 0 new-tab), or opens the app if it is closed.
+$ContextMenuPlaces = @('Directory', 'Directory\Background', 'Drive')
+$ContextMenuKeys = foreach ($p in $ContextMenuPlaces) { "$p\shell\iTerm-W11"; "$p\shell\iTerm-W11-PowerShell" }
+$WinPowerShellGuid = '{61c54bbd-c2c6-5271-96e7-009a87ff44bf}'   # Windows Terminal's built-in "Windows PowerShell"
+$ItwPwshGuid       = '{6f3c2b1e-8d4a-4f0e-9c7b-2a1d5e9f0c12}'   # "PowerShell (Oh My Posh)" (windows\configure-terminal.ps1)
 function Set-ItwContextMenu {
     $icon = Join-Path $AppHome 'iterm-w11.ico'
-    foreach ($k in $ContextMenuKeys) {
-        $key = "HKCU:\Software\Classes\$k"
+    # The PowerShell tab of the app if it was installed; otherwise Windows PowerShell
+    $psProfile = if ($SkipPowerShellProfile) { $WinPowerShellGuid } else { $ItwPwshGuid }
+    $psExe = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    foreach ($p in $ContextMenuPlaces) {
         # %V = the folder. A drive is "C:\": a backslash before the closing quote would escape it,
         # so drives get "%V." ("C:\." = the same folder)
-        $dir = if ($k -like 'Drive*') { '"%V."' } else { '"%V"' }
-        New-Item -Path "$key\command" -Force | Out-Null
-        Set-ItemProperty -Path $key -Name '(default)' -Value 'Open in iTerm-W11'
-        Set-ItemProperty -Path $key -Name 'Icon' -Value $icon
-        Set-ItemProperty -Path "$key\command" -Name '(default)' -Value "`"$AppExe`" -d $dir"
+        $dir = if ($p -eq 'Drive') { '"%V."' } else { '"%V"' }
+        $entries = @(
+            @{ Key = "$p\shell\iTerm-W11";            Text = 'Open in iTerm-W11';                 Icon = $icon
+               Cmd = "`"$AppExe`" -d $dir" },
+            @{ Key = "$p\shell\iTerm-W11-PowerShell"; Text = 'Open PowerShell here in iTerm-W11'; Icon = "$psExe,0"
+               Cmd = "`"$AppExe`" -w 0 new-tab -p `"$psProfile`" -d $dir" }
+        )
+        foreach ($e in $entries) {
+            $key = "HKCU:\Software\Classes\$($e.Key)"
+            New-Item -Path "$key\command" -Force | Out-Null
+            Set-ItemProperty -Path $key -Name '(default)' -Value $e.Text
+            Set-ItemProperty -Path $key -Name 'Icon' -Value $e.Icon
+            Set-ItemProperty -Path "$key\command" -Name '(default)' -Value $e.Cmd
+        }
     }
 }
 function Remove-ItwContextMenu {
@@ -341,7 +357,7 @@ if (-not $SkipTerminal) {
                 Remove-ItwContextMenu
             } else {
                 Set-ItwContextMenu
-                Write-Ok 'Right-click menu: "Open in iTerm-W11" (Windows 11: Show more options)'
+                Write-Ok 'Right-click menu: "Open in iTerm-W11" + "Open PowerShell here in iTerm-W11" (Windows 11: Show more options)'
             }
         }
         if ($LASTEXITCODE -ne 0) { Write-Note 'The terminal settings did not finish correctly (see the message above).' }

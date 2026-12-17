@@ -107,7 +107,7 @@ SectionEnd
 Section "Desktop shortcut" SecDesktop
 SectionEnd
 
-Section "Right-click menu (Open in iTerm-W11)" SecContext
+Section "Right-click menu (Open in iTerm-W11 / PowerShell)" SecContext
 SectionEnd
 
 Section "Open as tabs in one window" SecTabs
@@ -164,7 +164,7 @@ SectionEnd
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecCore}    "The iTerm-W11 app, WSL2 + Ubuntu, zsh + Oh My Zsh + Powerlevel10k, iTerm2-style tools and SSH Machines."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "An iTerm-W11 shortcut on the desktop (there is always one in the Start menu)."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecContext} "'Open in iTerm-W11' when you right-click a folder, the inside of a folder or a drive in Explorer (Windows 11: under Show more options)."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecContext} "'Open in iTerm-W11' and 'Open PowerShell here in iTerm-W11' (as a new tab) when you right-click a folder, the inside of a folder or a drive in Explorer (Windows 11: under Show more options)."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecTabs}    "Opening iTerm-W11 again (Start menu, desktop, right-click menu) adds a tab to the open window. Unchecked: a new window every time. Change it later with 'itw window tabs|new'."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPwsh}    "A 'PowerShell (Oh My Posh)' tab with a Powerlevel10k-like prompt (installs PowerShell 7, Oh My Posh, fzf, zoxide)."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecSchemes} "Download the ~450 color schemes of the iTerm2-Color-Schemes project (4 are always included)."
@@ -211,6 +211,9 @@ Ubuntu, Oh My Zsh and PowerShell 7 are not uninstalled in any case." IDYES +2
   DeleteRegKey HKCU "Software\Classes\Directory\shell\iTerm-W11"
   DeleteRegKey HKCU "Software\Classes\Directory\Background\shell\iTerm-W11"
   DeleteRegKey HKCU "Software\Classes\Drive\shell\iTerm-W11"
+  DeleteRegKey HKCU "Software\Classes\Directory\shell\iTerm-W11-PowerShell"
+  DeleteRegKey HKCU "Software\Classes\Directory\Background\shell\iTerm-W11-PowerShell"
+  DeleteRegKey HKCU "Software\Classes\Drive\shell\iTerm-W11-PowerShell"
   RMDir /r "$INSTDIR\setup"
   RMDir /r "$INSTDIR\app"
   Delete "$INSTDIR\Uninstall iTerm-W11.exe"

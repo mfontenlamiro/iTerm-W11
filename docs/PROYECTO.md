@@ -78,7 +78,7 @@ No es un port de iTerm2 ni está afiliado a él: es una integración de herramie
 2. Asistente: *Welcome → Components → Install → Finish*. Componentes:
    - **iTerm-W11** (obligatorio)
    - **Desktop shortcut**
-   - **Right-click menu (Open in iTerm-W11)**
+   - **Right-click menu (Open in iTerm-W11 / PowerShell)**
    - **Open as tabs in one window** (sin marcar: una ventana nueva cada vez)
    - **PowerShell tab with Oh My Posh**
    - **All ~450 iTerm2 color schemes** (opcional)
@@ -217,7 +217,9 @@ se descoloquen al cambiar el tamaño de la ventana.
   (`ITW_NOTIFY_AFTER=60` en `~/.zshrc.local` para cambiarlo; `0` lo desactiva).
 - **Pestaña PowerShell (Oh My Posh)**: prompt tipo Powerlevel10k, autosugerencias, `z`, `Ctrl+R` con fzf.
 - **Menú del botón derecho**: en el Explorador, clic derecho sobre una carpeta, dentro de una carpeta o
-  sobre una unidad → **Open in iTerm-W11** abre la app (pestaña zsh) en esa carpeta. En Windows 11 está en
+  sobre una unidad → **Open in iTerm-W11** abre la app (pestaña zsh) en esa carpeta, y **Open PowerShell here
+  in iTerm-W11** abre PowerShell en esa carpeta **como pestaña nueva** de la ventana abierta (o abre la app).
+  Usa la pestaña *PowerShell (Oh My Posh)* si se instaló; si no, *Windows PowerShell*. En Windows 11 está en
   **Mostrar más opciones** (`Shift+F10`): el menú nuevo sólo admite apps empaquetadas y firmadas.
 - **Pestaña MSYS2 UCRT64**: si MSYS2 está instalado (`C:\msys64`, scoop…), el instalador añade al menú ▾ la
   misma consola UCRT64 (bash con pacman, gcc, make, git…), pero dentro de la app en vez de en mintty.
@@ -249,7 +251,7 @@ se descoloquen al cambiar el tamaño de la ventana.
 | `%USERPROFILE%\.iterm-w11\powershell-profile.ps1` | Perfil de la pestaña PowerShell (no toca tu `$PROFILE`) |
 | `%LOCALAPPDATA%\Microsoft\Windows\Fonts\MesloLGS NF *.ttf` | Fuente (instalada por usuario) |
 | `HKCU\…\Uninstall\iTerm-W11` | Entrada en *Aplicaciones* |
-| `HKCU\Software\Classes\{Directory,Directory\Background,Drive}\shell\iTerm-W11` | Menú del botón derecho |
+| `HKCU\Software\Classes\{Directory,Directory\Background,Drive}\shell\iTerm-W11[-PowerShell]` | Menú del botón derecho |
 
 ### Ubuntu (WSL)
 
@@ -397,3 +399,4 @@ Eso se ha ido validando en el PC del usuario.
 | 2026-12-03 | **Open in iTerm-W11** en el menú del botón derecho del Explorador |
 | 2026-12-03 | Opción **pestañas o ventanas nuevas** (instalador, `itw window`, `windowingBehavior`) |
 | 2026-12-06 | `itw github` (login de GitHub una vez) y contraseñas de git visibles como `*` |
+| 2026-12-17 | Botón derecho: **Open PowerShell here in iTerm-W11** (pestaña nueva en la ventana abierta) |
